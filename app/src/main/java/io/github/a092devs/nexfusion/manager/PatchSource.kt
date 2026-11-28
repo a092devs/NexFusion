@@ -116,6 +116,16 @@ data class PatchSource(
             provenance = SourceProvenance.NEXFUSION,
         )
 
+        /** The community-requested NexFusion Extras repository (a092devs) — unpublished. */
+        /*
+        val extras = PatchSource(
+            id = "extras",
+            name = "NexFusion Extras",
+            url = "a092devs/NexFusion-Extras",
+            provenance = SourceProvenance.NEXFUSION,
+        )
+        */
+
         /** Suggestions available in the Add Source dialog. */
         val SUGGESTED_SOURCES: List<PatchSource> = emptyList()
         val PRESET_SOURCES = listOf(default)

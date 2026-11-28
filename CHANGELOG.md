@@ -5,6 +5,13 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.04
+
+- **Bundle Import:**
+  * Added system-wide `.nxb` file detection so opening a `.nxb` patch bundle from Telegram, file managers, or other apps launches NexFusion and asks for confirmation before importing.
+- **Patch Sources:**
+  * Removed the unpublished `NexFusion Extras` suggestion from the Add Source dialog.
+
 ## 5.1.03
 
 - **Patch Screen UI:**

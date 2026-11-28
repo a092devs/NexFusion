@@ -3,6 +3,7 @@ package io.github.a092devs.nexfusion.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -119,6 +120,7 @@ import io.github.a092devs.nexfusion.ui.screens.AppPatchesScreen
 import io.github.a092devs.nexfusion.ui.screens.HomeScreen
 import io.github.a092devs.nexfusion.ui.screens.PatchesScreen
 import io.github.a092devs.nexfusion.ui.screens.SettingsScreen
+import io.github.a092devs.nexfusion.ui.screens.ThemedDialog
 import io.github.a092devs.nexfusion.ui.theme.NexFusionTheme
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.updates.AppSettings
@@ -141,6 +143,11 @@ class MainActivity : ComponentActivity() {
     private var requestedDestination by mutableStateOf<String?>(null)
     /** Message requested externally or via test intent. */
     private var requestedMessage by mutableStateOf<String?>(null)
+    /** External .nxb bundle URI opened via ACTION_VIEW, consumed once. */
+    private var requestedImportUri by mutableStateOf<Uri?>(null)
+
+    private fun extractBundleUri(intent: Intent?): Uri? =
+        if (intent?.action == Intent.ACTION_VIEW) intent.data else null
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(io.github.a092devs.nexfusion.core.AppLocale.wrap(newBase))
@@ -161,6 +168,7 @@ class MainActivity : ComponentActivity() {
         }
         requestedDestination = intent.getStringExtra(EXTRA_DESTINATION)
         requestedMessage = intent.getStringExtra("message")
+        requestedImportUri = extractBundleUri(intent)
         setContent {
             val viewModel: ManagerViewModel = viewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
@@ -175,9 +183,11 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     requestedDestination = requestedDestination,
                     requestedMessage = requestedMessage,
+                    requestedImportUri = requestedImportUri,
                     floatingNavigation = state.floatingNavigation,
                     onDestinationHandled = { requestedDestination = null },
                     onMessageHandled = { requestedMessage = null },
+                    onImportUriHandled = { requestedImportUri = null },
                 )
             }
         }
@@ -187,6 +197,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         requestedDestination = intent.getStringExtra(EXTRA_DESTINATION)
         intent.getStringExtra("message")?.let { requestedMessage = it }
+        extractBundleUri(intent)?.let { requestedImportUri = it }
     }
 
     companion object {
@@ -397,9 +408,11 @@ private fun ManagerApp(
     viewModel: ManagerViewModel,
     requestedDestination: String?,
     requestedMessage: String?,
+    requestedImportUri: Uri?,
     floatingNavigation: Boolean,
     onDestinationHandled: () -> Unit,
     onMessageHandled: () -> Unit,
+    onImportUriHandled: () -> Unit,
 ) {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -444,6 +457,13 @@ private fun ManagerApp(
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(msg)
             }
+        }
+    }
+    LaunchedEffect(requestedImportUri) {
+        val uri = requestedImportUri
+        if (uri != null) {
+            onImportUriHandled()
+            viewModel.prepareBundleImport(uri)
         }
     }
     NotificationPermission()
@@ -703,6 +723,52 @@ private fun ManagerApp(
                     textAlign = TextAlign.Center,
                     lineHeight = 18.sp,
                 )
+            }
+        }
+
+        state.pendingImport?.let { pending ->
+            ThemedDialog(
+                show = true,
+                title = stringResource(R.string.import_bundle_confirm_title),
+                onDismissRequest = viewModel::dismissPendingImport,
+                confirmText = stringResource(R.string.action_import),
+                onConfirm = viewModel::confirmPendingImport,
+                dismissText = stringResource(R.string.action_cancel),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "${pending.name} (${pending.version})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (!pending.author.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.import_bundle_confirm_author, pending.author),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (!pending.description.isNullOrBlank()) {
+                        Text(
+                            text = pending.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (!pending.fileName.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.import_bundle_confirm_file, pending.fileName),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (!pending.installedVersion.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.import_bundle_replace_note, pending.installedVersion),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
         }
     }

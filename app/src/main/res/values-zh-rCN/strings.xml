@@ -49,6 +49,12 @@
     <string name="source_url_hint">owner/repo、GitHub URL 或补丁包 JSON URL</string>
     <string name="source_prerelease">使用预发布版本</string>
     <string name="import_bundle_title">从文件导入补丁包</string>
+    <string name="import_bundle_confirm_title">导入补丁包？</string>
+    <string name="import_bundle_confirm_author">作者：%s</string>
+    <string name="import_bundle_confirm_file">文件：%s</string>
+    <string name="import_bundle_replace_note">这将替换当前已安装的版本（%s）。</string>
+    <string name="action_import">导入</string>
+    <string name="action_cancel">取消</string>
     <string name="source_checking">正在检查更新…</string>
     <string name="source_installing">正在安装…</string>
     <string name="source_error">错误：%s</string>

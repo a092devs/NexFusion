@@ -48,6 +48,12 @@
     <string name="source_url_hint">owner/repo, GitHub URL or bundle JSON URL</string>
     <string name="source_prerelease">Use pre-releases</string>
     <string name="import_bundle_title">Import bundle from file</string>
+    <string name="import_bundle_confirm_title">Import patch bundle?</string>
+    <string name="import_bundle_confirm_author">Author: %s</string>
+    <string name="import_bundle_confirm_file">File: %s</string>
+    <string name="import_bundle_replace_note">This will replace the currently installed version (%s).</string>
+    <string name="action_import">Import</string>
+    <string name="action_cancel">Cancel</string>
     <string name="source_checking">Checking for updates…</string>
     <string name="source_installing">Installing…</string>
     <string name="source_error">Error: %s</string>

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -62,6 +63,16 @@ data class SourceDownloadProgress(
     val isInstalling: Boolean = false,
 )
 
+data class PendingBundleImport(
+    val uri: Uri,
+    val fileName: String?,
+    val name: String,
+    val version: String,
+    val author: String?,
+    val description: String?,
+    val installedVersion: String?,
+)
+
 data class ManagerState(
     /** The Xposed service, null while the module is not active. */
     val service: XposedService? = null,
@@ -102,6 +113,8 @@ data class ManagerState(
     /** Packages explicitly excluded/ignored from patching by the user. */
     val ignoredPackages: Set<String> = emptySet(),
     val searchQuery: String = "",
+    /** Bundle waiting for user confirmation after opening a .nxb file externally. */
+    val pendingImport: PendingBundleImport? = null,
 ) {
     val isActive get() = service != null || ModuleStatus.isActive()
 
@@ -618,6 +631,58 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         store.remove(source.id)
         releaseCache.remove(source.id)
         refresh()
+    }
+
+    /** Inspects an externally opened .nxb URI and queues a confirmation dialog before installing. */
+    fun prepareBundleImport(uri: Uri) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val fileName = runCatching {
+                        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                    }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/')
+
+                    val tmp = File.createTempFile("preview", ".apk", context.cacheDir)
+                    try {
+                        val stream = context.contentResolver.openInputStream(uri)
+                            ?: error("Cannot open file")
+                        stream.use { input ->
+                            tmp.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        val manifest = io.github.a092devs.nexfusion.core.BundleManifest.read(context.packageManager, tmp)
+                        val existing = manager.installed.find { it.id == manifest.id }
+                        PendingBundleImport(
+                            uri = uri,
+                            fileName = fileName,
+                            name = manifest.name,
+                            version = manifest.version,
+                            author = manifest.author,
+                            description = manifest.description,
+                            installedVersion = existing?.version,
+                        )
+                    } finally {
+                        tmp.delete()
+                    }
+                }
+            }
+            result.onSuccess { pending ->
+                _state.update { it.copy(pendingImport = pending) }
+            }.onFailure {
+                message(R.string.install_failed, it.message)
+            }
+        }
+    }
+
+    fun confirmPendingImport() {
+        val pending = _state.value.pendingImport ?: return
+        _state.update { it.copy(pendingImport = null) }
+        importBundle(pending.uri)
+    }
+
+    fun dismissPendingImport() {
+        _state.update { it.copy(pendingImport = null) }
     }
 
     fun importBundle(uri: Uri) {
