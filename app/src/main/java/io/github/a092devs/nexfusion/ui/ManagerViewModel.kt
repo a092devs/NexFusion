@@ -313,6 +313,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             runCatching { mgr.syncInstalledSystemPackage() }
             val sources = store.all()
             val bundles = runCatching { mgr.installed }.getOrDefault(emptyList())
+                .sortedWith(InstalledBundle.DisplayComparator)
             val stale = runCatching { mgr.staleScope() }.getOrDefault(emptyList())
             val remainingStale = if (stale.isNotEmpty()) {
                 runCatching { mgr.removeScope(stale) }.getOrDefault(stale)
@@ -803,14 +804,18 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
 
     // region Patches of an app
 
+    private fun activeBundlesFor(state: ManagerState, packageName: String): List<InstalledBundle> {
+        val enabledSourceIds = state.sources.filter { it.enabled }.map { it.id }.toSet()
+        return state.bundles
+            .filter { it.enabled && (it.sourceId == null || it.sourceId in enabledSourceIds) && packageName in it.apps }
+            .sortedWith(InstalledBundle.DisplayComparator)
+    }
+
     /** Synchronously returns cached patches if already loaded into memory. */
     fun getCachedPatches(packageName: String): Result<List<BundlePatches>>? {
         val state = _state.value
         val mgr = manager
-        val enabledSourceIds = state.sources.filter { it.enabled }.map { it.id }.toSet()
-        val activeBundles = state.bundles.filter {
-            it.enabled && (it.sourceId == null || it.sourceId in enabledSourceIds) && packageName in it.apps
-        }
+        val activeBundles = activeBundlesFor(state, packageName)
         if (activeBundles.isEmpty()) return null
         if (!activeBundles.all { mgr.getCachedPatches(it) != null }) return null
         return runCatching {
@@ -858,14 +863,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             val state = _state.value
             val service = state.service
             val mgr = manager
-            val enabledSourceIds = state.sources.filter { it.enabled }.map { it.id }.toSet()
             val prefs = service?.let { runCatching { it.getRemotePreferences(packageName) }.getOrNull() }
             val pkgPrefs = runCatching {
                 context.getSharedPreferences("nexfusion_prefs_$packageName", Context.MODE_PRIVATE)
             }.getOrNull()
-            val activeBundles = state.bundles.filter {
-                it.enabled && (it.sourceId == null || it.sourceId in enabledSourceIds) && packageName in it.apps
-            }
+            val activeBundles = activeBundlesFor(state, packageName)
             val bundlePatchLists = activeBundles.map { bundle ->
                 val apps: List<AppPatchInfo> = mgr.patches(bundle).filter { it.packageName == packageName }
                 val localPrefs = runCatching {

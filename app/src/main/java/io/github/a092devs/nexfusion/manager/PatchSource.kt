@@ -111,7 +111,7 @@ data class PatchSource(
         /** The unified NexFusion Patches repository (NexFusion, a092devs). */
         val default = PatchSource(
             id = "default",
-            name = "NexFusion Unified Patches",
+            name = "NexFusion Patches",
             url = "a092devs/Nexfusion-Patches",
             provenance = SourceProvenance.NEXFUSION,
         )
@@ -129,6 +129,13 @@ data class PatchSource(
         /** Suggestions available in the Add Source dialog. */
         val SUGGESTED_SOURCES: List<PatchSource> = emptyList()
         val PRESET_SOURCES = listOf(default)
+
+        /** Sorts the default NexFusion source first, then remaining sources alphabetically. */
+        val DisplayComparator: Comparator<PatchSource> = compareBy(
+            { it.id != default.id },
+            { it.name.lowercase() },
+            { it.id },
+        )
     }
 }
 
@@ -204,7 +211,7 @@ class SourceStore(context: Context) {
             (0 until array.length()).map { PatchSource.fromJson(array.getJSONObject(it)) }
         }.getOrDefault(listOf(PatchSource.default))
 
-        val migrated = migrateSources(loaded)
+        val migrated = migrateSources(loaded).sortedWith(PatchSource.DisplayComparator)
         if (migrated != loaded) {
             write(migrated)
         }
@@ -260,7 +267,7 @@ class SourceStore(context: Context) {
 
     private fun write(sources: List<PatchSource>) {
         val array = JSONArray()
-        sources.forEach { array.put(it.toJson()) }
+        sources.sortedWith(PatchSource.DisplayComparator).forEach { array.put(it.toJson()) }
         prefs.edit().putString(KEY, array.toString()).apply()
     }
 

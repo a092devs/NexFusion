@@ -1,5 +1,6 @@
 package io.github.a092devs.nexfusion.manager
 
+import io.github.a092devs.nexfusion.core.InstalledBundle
 import io.github.a092devs.nexfusion.updates.AppUpdateChecker
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +53,48 @@ class PatchSourceTest {
         assertEquals(
             "unknown",
             SourceClient.parseReleaseVersion("unknown", emptyList())
+        )
+    }
+
+    @Test
+    fun sourceDisplayComparatorPinsDefaultFirstThenAlphabetical() {
+        val alpha = PatchSource.create("Alpha Patches", "example/alpha")
+        val zeta = PatchSource.create("zeta Patches", "example/zeta")
+        val beta = PatchSource.create("Beta Patches", "example/beta")
+        val sorted = listOf(zeta, alpha, PatchSource.default, beta)
+            .sortedWith(PatchSource.DisplayComparator)
+
+        assertEquals(
+            listOf(PatchSource.default.id, alpha.id, beta.id, zeta.id),
+            sorted.map { it.id },
+        )
+    }
+
+    @Test
+    fun bundleDisplayComparatorPinsDefaultSourceFirstThenAlphabetical() {
+        fun bundle(id: String, name: String, sourceId: String?) = InstalledBundle(
+            id = id,
+            name = name,
+            version = "1.0.0",
+            versionCode = 1L,
+            author = "test",
+            description = "",
+            fileName = "$id.nxb",
+            enabled = true,
+            sourceId = sourceId,
+            apps = emptyMap(),
+        )
+
+        val alpha = bundle("com.example.alpha", "Alpha Bundle", "community-1")
+        val imported = bundle("com.example.imported", "Aaa Imported", null)
+        val nexfusion = bundle("com.example.nf", "NexFusion Patches", PatchSource.default.id)
+        val spoofed = bundle("com.example.spoof", "000 NexFusion Patches", "community-2")
+        val sorted = listOf(alpha, spoofed, imported, nexfusion)
+            .sortedWith(InstalledBundle.DisplayComparator)
+
+        assertEquals(
+            listOf(nexfusion.id, spoofed.id, imported.id, alpha.id),
+            sorted.map { it.id },
         )
     }
 }

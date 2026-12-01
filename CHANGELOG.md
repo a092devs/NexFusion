@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.05
+
+- **Patches & Sources:**
+  * Pinned the official **NexFusion Patches** source and bundle to the top of the Sources tab, Installed Bundles tab, and per-app patch lists, with all other sources and bundles sorted alphabetically underneath.
+  * Renamed the default patch source from **NexFusion Unified Patches** to **NexFusion Patches**.
+
 ## 5.1.04
 
 - **Bundle Import:**

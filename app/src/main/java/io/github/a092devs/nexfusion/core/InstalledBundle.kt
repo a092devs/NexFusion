@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import io.github.a092devs.nexfusion.AppTarget
 import io.github.a092devs.nexfusion.core.compatibility.CompatibilityEngine
 import io.github.a092devs.nexfusion.core.getOrDefault
+import io.github.a092devs.nexfusion.manager.PatchSource
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -120,6 +121,13 @@ data class InstalledBundle(
                 targets = targetsMap,
             )
         }
+
+        /** Sorts official default-source bundles first, then remaining bundles alphabetically. */
+        val DisplayComparator: Comparator<InstalledBundle> = compareBy(
+            { it.sourceId != PatchSource.default.id },
+            { it.name.lowercase() },
+            { it.id },
+        )
     }
 }
 

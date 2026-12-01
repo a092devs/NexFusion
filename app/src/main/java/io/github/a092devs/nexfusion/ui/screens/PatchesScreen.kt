@@ -222,7 +222,7 @@ fun PatchesContent(
                                 }
                             }
                         } else {
-                            items(state.bundles.sortedBy { it.name.lowercase() }, key = { it.id }) { bundle ->
+                            items(state.bundles.sortedWith(InstalledBundle.DisplayComparator), key = { it.id }) { bundle ->
                                 BundleCard(
                                     bundle = bundle,
                                     sources = state.sources,
