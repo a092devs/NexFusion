@@ -276,9 +276,9 @@ fun HomeContent(
 
                                 Spacer(Modifier.height(12.dp))
 
-                                Row(
+                                FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     if (release.notes.isNotBlank()) {
@@ -387,9 +387,9 @@ fun HomeContent(
                                 }
 
                                 Spacer(Modifier.height(12.dp))
-                                Row(
+                                FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     ThemedCompactTonalButton(
@@ -805,14 +805,16 @@ private fun StatusCard(active: Boolean, title: String, text: String) {
             }
             Spacer(Modifier.width(DesignTokens.spaceMd))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.spaceSm),
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = palette.title,
                     )
-                    Spacer(Modifier.width(DesignTokens.spaceSm))
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)

@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.10
+
+- **UI & Layout:**
+  * Replaced fixed button heights and non-wrapping action rows with responsive `FlowRow` wrapping and minimum-height sizing across the Home, Patches, and Settings components so buttons and download progress labels never clip on smaller screens or larger font scales.
+
 ## 5.1.09
 
 - **Patch Search:**

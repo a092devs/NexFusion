@@ -593,11 +593,11 @@ fun ThemedCompactFilledButton(
         val fg = if (enabled || loading) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.disabledOnPrimaryButton
         Row(
             modifier = modifier
-                .height(34.dp)
+                .heightIn(min = 34.dp)
                 .clip(shape)
                 .background(bg)
                 .clickable(enabled = enabled && !loading, onClick = onClick)
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -617,9 +617,9 @@ fun ThemedCompactFilledButton(
     } else {
         FilledTonalButton(
             onClick = onClick,
-            modifier = modifier.height(34.dp),
+            modifier = modifier.heightIn(min = 34.dp),
             enabled = enabled && !loading,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
             shape = shape,
             colors = if (loading) ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -660,11 +660,11 @@ fun ThemedCompactTonalButton(
         val fg = MiuixTheme.colorScheme.onSurfaceContainerHighest
         Row(
             modifier = modifier
-                .height(34.dp)
+                .heightIn(min = 34.dp)
                 .clip(shape)
                 .background(bg)
                 .clickable(enabled = enabled, onClick = onClick)
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -677,9 +677,9 @@ fun ThemedCompactTonalButton(
     } else {
         OutlinedButton(
             onClick = onClick,
-            modifier = modifier.height(34.dp),
+            modifier = modifier.heightIn(min = 34.dp),
             enabled = enabled,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
             shape = shape,
         ) {
             if (icon != null) {
@@ -730,10 +730,10 @@ fun ThemedSearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .heightIn(min = 46.dp)
             .clip(shape)
             .background(backgroundColor)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

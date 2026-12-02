@@ -582,9 +582,9 @@ private fun SourceCard(
 
             Spacer(Modifier.height(10.dp))
 
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 ThemedIconButton(
