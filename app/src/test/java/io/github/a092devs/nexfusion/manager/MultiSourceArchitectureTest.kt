@@ -86,10 +86,11 @@ class MultiSourceArchitectureTest {
         val ids = presets.map { it.id }
         assertEquals(ids.size, ids.distinct().size)
 
-        // Ensure default NexFusion is in presets
+        // Ensure default NexFusion is in presets and Extras is in suggested quick-add sources
         assertNotNull(presets.find { it.id == "default" })
         assertEquals(SourceProvenance.NEXFUSION, PatchSource.default.provenance)
-        assertTrue(PatchSource.SUGGESTED_SOURCES.isEmpty())
+        assertNotNull(PatchSource.SUGGESTED_SOURCES.find { it.id == "extras" })
+        assertEquals(SourceProvenance.NEXFUSION, PatchSource.extras.provenance)
     }
 
     @Test

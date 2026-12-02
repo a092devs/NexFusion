@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.07
+
+- **Patch Sources:**
+  * Added **NexFusion Extras** as a quick-add suggestion in the Add Source dialog (`+`). We're currently getting the `NexFusion-Extras` repository ready behind the scenes, so it's ready for you to add as soon as it goes live.
+
 ## 5.1.06
 
 - **App Discovery:**
