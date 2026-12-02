@@ -91,6 +91,9 @@ class MultiSourceArchitectureTest {
         assertEquals(SourceProvenance.NEXFUSION, PatchSource.default.provenance)
         assertNotNull(PatchSource.SUGGESTED_SOURCES.find { it.id == "extras" })
         assertEquals(SourceProvenance.NEXFUSION, PatchSource.extras.provenance)
+        assertTrue(
+            !PatchSource.default.githubRepository.equals(PatchSource.extras.githubRepository, ignoreCase = true),
+        )
     }
 
     @Test

@@ -221,7 +221,11 @@ class SourceStore(context: Context) {
         var defaultIncluded = false
 
         for (source in sources) {
-            if (source.id == "default" || source.url.contains("a092devs/NexFusion", ignoreCase = true)) {
+            val repo = source.githubRepository
+            val isDefaultRepo = source.id == "default" ||
+                repo.equals("a092devs/Nexfusion-Patches", ignoreCase = true) ||
+                repo.equals("a092devs/NexFusion", ignoreCase = true)
+            if (isDefaultRepo) {
                 if (!defaultIncluded) {
                     result.add(
                         PatchSource.default.copy(

@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.08
+
+- **Patch Sources:**
+  * Fixed an issue where adding **NexFusion Extras** or other repositories with similar names would silently merge into the default source instead of appearing in the **Sources** tab.
+  * Custom and third-party GitHub sources now stay listed properly and check for new releases automatically.
+
 ## 5.1.07
 
 - **Patch Sources:**

@@ -9,6 +9,7 @@ pluginManagement {
             }
         }
         mavenCentral()
+        maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
     }
 }
@@ -21,6 +22,7 @@ dependencyResolutionManagement {
         }
         google()
         mavenCentral()
+        maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
         maven(url = "https://api.xposed.info")
     }
 }
