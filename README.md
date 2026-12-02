@@ -124,9 +124,9 @@ The official companion patch repository is maintained at:
 - 🔗 **[a092devs/Nexfusion-Patches](https://github.com/a092devs/Nexfusion-Patches)**
 
 ### Included Bundles:
-- **`Nexfusion-Patches`:** Unified community runtime patch distribution covering **15 supported application targets**:
+- **`Nexfusion-Patches`:** Unified community runtime patch distribution covering **16 supported application targets**:
   - 🎥 **Video & Audio:** YouTube, YouTube Music, Crunchyroll, Spotify
-  - 💬 **Social Networks:** Instagram, X (Twitter), Reddit, LinkedIn
+  - 💬 **Social Networks:** Instagram, X (Twitter), Reddit, LinkedIn, Discord
   - 🛠️ **System, Productivity & Utilities:** Google Photos, Gboard, Gmail, Google App (Discover), Google Maps, Proton VPN, 1.1.1.1
 
 ---
@@ -147,7 +147,7 @@ The official companion patch repository is maintained at:
 </details>
 
 <details>
-<summary><b>💬 Social Networks (4 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn</i></summary>
+<summary><b>💬 Social Networks (5 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn, Discord</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
@@ -156,6 +156,7 @@ The official companion patch repository is maintained at:
 | **X (Twitter)** | `com.twitter.android` | Promoted post and ad removal; video and GIF media downloader; bypass Compose sensitive media blur interstitials without tap-to-reveal; block forced updates; telemetry blackholing. |
 | **Reddit** | `com.reddit.frontpage` | Feed and comment ad removal; guest browsing mode; sanitize shared URLs; suppress screenshot sharing bottom sheet; unmute Redgifs streams; custom feed sorting. |
 | **LinkedIn** | `com.linkedin.android` | 1-tap media downloader for photos, carousel images, and progressive MP4 videos; sanitize share links; direct URL navigation bypassing `safety/go` redirects; hide suggested posts, promoted jobs, and premium upsells; feed filters; Material You dynamic theme. |
+| **Discord** | `com.discord` | Revenge client mod loader (`revenge.min.js`), JS-to-Native `RevengeBridge` (filesystem, cache, reload), custom themes (`current-theme.json`), custom fonts (`fonts.json`), Android 12+ Material You system colors, repackaged resource package fix, and React Native developer support. |
 
 </details>
 
