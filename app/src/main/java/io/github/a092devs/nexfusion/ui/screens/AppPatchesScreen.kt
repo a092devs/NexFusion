@@ -379,7 +379,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                     }
 
                     // Search input within patches
-                    item {
+                    item(key = "patch_search") {
                         ThemedSearchField(
                             value = patchSearchQuery,
                             onValueChange = { patchSearchQuery = it },
@@ -485,27 +485,28 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                             .padding(horizontal = DesignTokens.contentPaddingHorizontal, vertical = DesignTokens.spaceXs),
                                     ) {
                                         for ((patch, locName, locDesc) in filteredPatches) {
-                                            val key = patchPreferenceKey(group.bundle.id, patch.name)
-                                            val checked = enabled.value[key] ?: patch.use
-                                            fun toggle(value: Boolean) {
-                                                enabled.value = enabled.value + (key to value)
-                                                viewModel.setPatchEnabled(packageName, group.bundle, patch, value)
-                                            }
-                                            val isDuplicate = patch.name in group.duplicateNames
-                                            val descriptionText = locDesc.takeIf { it.isNotEmpty() }
-                                            val supportingText = if (isDuplicate) {
-                                                listOfNotNull(descriptionText, "⚠️ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" • ")
-                                            } else {
-                                                descriptionText
-                                            }
+                                            val prefKey = patchPreferenceKey(group.bundle.id, patch.name)
+                                            androidx.compose.runtime.key(prefKey) {
+                                                val checked = enabled.value[prefKey] ?: patch.use
+                                                val isDuplicate = patch.name in group.duplicateNames
+                                                val descriptionText = locDesc.takeIf { it.isNotEmpty() }
+                                                val supportingText = if (isDuplicate) {
+                                                    listOfNotNull(descriptionText, "⚠️ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" • ")
+                                                } else {
+                                                    descriptionText
+                                                }
 
-                                            SwitchPreference(
-                                                title = locName,
-                                                summary = supportingText,
-                                                checked = checked,
-                                                onCheckedChange = ::toggle,
-                                                enabled = !isExcluded,
-                                            )
+                                                SwitchPreference(
+                                                    title = locName,
+                                                    summary = supportingText,
+                                                    checked = checked,
+                                                    onCheckedChange = { value ->
+                                                        enabled.value = enabled.value + (prefKey to value)
+                                                        viewModel.setPatchEnabled(packageName, group.bundle, patch, value)
+                                                    },
+                                                    enabled = !isExcluded,
+                                                )
+                                            }
                                         }
                                     }
                                 }

@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.09
+
+- **Patch Search:**
+  * Fixed patch toggles not responding properly when filtering patches with the search bar.
+
 ## 5.1.08
 
 - **Patch Sources:**
