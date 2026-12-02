@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.06
+
+- **App Discovery:**
+  * Removed the hardcoded supported apps fallback list so all applications, icons, and compatibility targets are discovered directly from installed patch bundles.
+
 ## 5.1.05
 
 - **Patches & Sources:**

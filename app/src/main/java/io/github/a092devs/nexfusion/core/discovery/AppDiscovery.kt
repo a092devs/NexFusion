@@ -208,107 +208,6 @@ object AppDiscovery {
         }.getOrNull()
     }
 
-    data class KnownSupportedApp(
-        val packageName: String,
-        val appName: String,
-        val defaultBundleName: String,
-        val appIconColor: Int?,
-        val targets: List<AppTarget> = emptyList(),
-    )
-
-    val KNOWN_SUPPORTED_APPS = listOf(
-        KnownSupportedApp(
-            packageName = "com.google.android.youtube",
-            appName = "YouTube",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0xFF0033,
-        ),
-        KnownSupportedApp(
-            packageName = "com.google.android.apps.youtube.music",
-            appName = "YouTube Music",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0xFF0000,
-        ),
-        KnownSupportedApp(
-            packageName = "com.reddit.frontpage",
-            appName = "Reddit",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0xFF4500,
-        ),
-        KnownSupportedApp(
-            packageName = "com.google.android.apps.photos",
-            appName = "Google Photos",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x4285F4,
-        ),
-        KnownSupportedApp(
-            packageName = "ch.protonvpn.android",
-            appName = "Proton VPN",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x6D4AFF,
-        ),
-        KnownSupportedApp(
-            packageName = "com.cloudflare.onedotonedotonedotone",
-            appName = "1.1.1.1",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0xF48120,
-        ),
-        KnownSupportedApp(
-            packageName = "com.google.android.inputmethod.latin",
-            appName = "Gboard",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x4285F4,
-        ),
-        KnownSupportedApp(
-            packageName = "com.google.android.gm",
-            appName = "Gmail",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0xEA4335,
-        ),
-        KnownSupportedApp(
-            packageName = "com.google.android.googlequicksearchbox",
-            appName = "Google (Discover)",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x4285F4,
-        ),
-        KnownSupportedApp(
-            packageName = "com.google.android.apps.maps",
-            appName = "Google Maps",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x34A853,
-        ),
-        KnownSupportedApp(
-            packageName = "com.crunchyroll.crunchyroid",
-            appName = "Crunchyroll",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0xFF5C00,
-        ),
-        KnownSupportedApp(
-            packageName = "com.linkedin.android",
-            appName = "LinkedIn",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x0A66C2,
-        ),
-        KnownSupportedApp(
-            packageName = "com.instagram.android",
-            appName = "Instagram",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0xE1306C,
-        ),
-        KnownSupportedApp(
-            packageName = "com.twitter.android",
-            appName = "X",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x000000,
-        ),
-        KnownSupportedApp(
-            packageName = "com.spotify.music",
-            appName = "Spotify",
-            defaultBundleName = "NexFusion Patches",
-            appIconColor = 0x1ED760,
-        ),
-    )
-
     /**
      * The display names of [apps] (package name to display name) whose packages are present on
      * this device, sorted for display. Cards describing a bundle use this, so a bundle stops
@@ -362,13 +261,8 @@ object AppDiscovery {
             )
             val effectiveInstalled = live.isInstalled || dualCount > 0
             val matchingBundles = activeBundles.filter { packageName in it.apps }
-            val known = KNOWN_SUPPORTED_APPS.find { it.packageName == packageName }
 
-            val allTargets: List<AppTarget> = if (matchingBundles.isNotEmpty()) {
-                matchingBundles.flatMap { it.targets[packageName].orEmpty() }
-            } else {
-                known?.targets.orEmpty()
-            }
+            val allTargets: List<AppTarget> = matchingBundles.flatMap { it.targets[packageName].orEmpty() }
 
             val compatibility = if (matchingBundles.isNotEmpty()) {
                 CompatibilityEngine.resolve(live.versionName, allTargets)
@@ -379,13 +273,11 @@ object AppDiscovery {
             }
 
             val recommended = CompatibilityEngine.recommendedVersion(allTargets)
-            val brandColor = matchingBundles.firstNotNullOfOrNull { it.appIconColors[packageName] } ?: known?.appIconColor
+            val brandColor = matchingBundles.firstNotNullOfOrNull { it.appIconColors[packageName] }
 
             val sourceNames = matchingBundles.mapNotNull { b ->
                 sources.find { it.id == b.sourceId }?.name ?: b.sourceId
-            }.distinct().ifEmpty {
-                listOfNotNull(known?.defaultBundleName)
-            }
+            }.distinct()
 
             val hasConflicts = matchingBundles.size > 1
 
