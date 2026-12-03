@@ -327,9 +327,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             // Synchronize each source's installedVersion with the actually installed bundle
             val syncedSources = sources.map { source ->
                 val matchingBundle = bundles.find { it.sourceId == source.id }
-                    ?: if (source.id == "default" || source.url.contains("Nexfusion-Patches", ignoreCase = true)) {
-                        bundles.find { isDefaultPatchesBundleId(it.id) }
-                    } else null
+                    ?: bundles.find { matchesKnownSource(it.id, source) }
                 if (matchingBundle != null && matchingBundle.version != source.installedVersion) {
                     val updated = source.copy(installedVersion = matchingBundle.version)
                     store.save(updated)
@@ -695,8 +693,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                     context.contentResolver.openInputStream(uri)!!.use { stream ->
                         val installed = mgr.install(stream, null)
                         val matchingSource = store.all().find { s ->
-                            s.id == installed.sourceId ||
-                            (isDefaultPatchesBundleId(installed.id) && (s.id == "default" || s.url.contains("Nexfusion-Patches", ignoreCase = true)))
+                            s.id == installed.sourceId || matchesKnownSource(installed.id, s)
                         }
                         if (matchingSource != null) {
                             if (installed.sourceId == null) {
@@ -734,10 +731,9 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             val mgr = manager
             mgr.uninstall(bundle)
             store.all().find {
-                it.id == bundle.sourceId ||
-                (isDefaultPatchesBundleId(bundle.id) && (it.id == "default" || it.url.contains("Nexfusion-Patches", ignoreCase = true)))
+                it.id == bundle.sourceId || matchesKnownSource(bundle.id, it)
             }?.let { source ->
-                if (mgr.installed.none { it.sourceId == source.id || (source.id == "default" && isDefaultPatchesBundleId(it.id)) }) {
+                if (mgr.installed.none { it.sourceId == source.id || matchesKnownSource(it.id, source) }) {
                     store.save(source.copy(installedVersion = null))
                 }
             }
@@ -1159,5 +1155,12 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     // endregion
 
     private fun isDefaultPatchesBundleId(id: String): Boolean =
-        id == "io.github.a092devs.nexfusion" || id == "io.github.a092devs.nexfusion.patches" || id == "io.github.a092devs.nexfusion.patches"
+        id == "io.github.a092devs.nexfusion" || id == "io.github.a092devs.nexfusion.patches"
+
+    private fun isExtrasBundleId(id: String): Boolean =
+        id == "io.github.a092devs.nexfusion.extras"
+
+    private fun matchesKnownSource(bundleId: String, source: PatchSource): Boolean =
+        (isDefaultPatchesBundleId(bundleId) && (source.id == PatchSource.default.id || source.url.contains("Nexfusion-Patches", ignoreCase = true))) ||
+            (isExtrasBundleId(bundleId) && (source.id == PatchSource.extras.id || source.url.contains("NexFusion-Extras", ignoreCase = true)))
 }

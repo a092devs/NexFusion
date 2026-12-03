@@ -120,14 +120,16 @@ Configure via **Settings → Appearance**:
 
 ## 🧩 Curated Patch Repositories
 
-The official companion patch repository is maintained at:
+The official companion patch repositories are maintained at:
 - 🔗 **[a092devs/Nexfusion-Patches](https://github.com/a092devs/Nexfusion-Patches)**
+- 🔗 **[a092devs/NexFusion-Extras](https://github.com/a092devs/NexFusion-Extras)**
 
 ### Included Bundles:
-- **`Nexfusion-Patches`:** Unified community runtime patch distribution covering **16 supported application targets**:
-  - 🎥 **Video & Audio:** YouTube, YouTube Music, Crunchyroll, Spotify
-  - 💬 **Social Networks:** Instagram, X (Twitter), Reddit, LinkedIn, Discord
-  - 🛠️ **System, Productivity & Utilities:** Google Photos, Gboard, Gmail, Google App (Discover), Google Maps, Proton VPN, 1.1.1.1
+- **`Nexfusion-Patches`:** Unified community runtime patch distribution covering **9 supported application targets**:
+  - 🎥 **Video & Audio:** YouTube, YouTube Music, Spotify
+  - 💬 **Social Networks:** Reddit
+  - 🛠️ **System, Productivity & Utilities:** Google Photos, Gboard, Gmail, Google App (Discover), Google Maps
+- **`NexFusion-Extras`:** Extended runtime patch distribution covering **18 supported application targets** (including Discord, LinkedIn, Crunchyroll, Instagram, Proton VPN, 1.1.1.1, X, Truecaller, Telegram, WhatsApp, Pixiv, Duolingo, Strava, Adobe Lightroom, MiXplorer, TickTick, Solid Explorer, and Yuka).
 
 ---
 

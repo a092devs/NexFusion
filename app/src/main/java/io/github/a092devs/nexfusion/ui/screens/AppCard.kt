@@ -259,6 +259,7 @@ private fun AppIconBadge(
         )
     } else {
         val bg = brandColor?.let { Color(it or (0xFF shl 24)) } ?: MaterialTheme.colorScheme.primaryContainer
+        val fg = if (brandColor != null) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -269,7 +270,7 @@ private fun AppIconBadge(
                 text = appName.take(1).uppercase(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = fg,
             )
         }
     }

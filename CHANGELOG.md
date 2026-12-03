@@ -5,6 +5,13 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.11
+
+- **Dynamic App Detection & Migration:**
+  * Removed hardcoded app lists and hardcoded app icon colors in favor of automatic app detection from installed bundles.
+  * Smoothly migrates app scopes across bundles (e.g., when apps move to NexFusion Extras) without prompting to re-enable LSPosed scope.
+  * Updated README with supported app counts.
+
 ## 5.1.10
 
 - **UI & Layout:**
