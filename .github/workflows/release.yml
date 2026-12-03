@@ -15,9 +15,14 @@ on:
                 description: 'Delete releases and tags whose tag contains this text, e.g. -alpha'
                 required: false
                 type: string
+            ci_run_id:
+                description: 'Optional Android CI run ID to reuse prebuilt APKs from'
+                required: false
+                type: string
 
 permissions:
     contents: write
+    actions: read
 
 concurrency:
     group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
@@ -34,6 +39,7 @@ jobs:
 
         permissions:
             contents: write
+            actions: read
 
         steps:
             - name: Checkout source
@@ -49,6 +55,7 @@ jobs:
                   cache: gradle
 
             - name: Set up Android SDK
+              if: inputs.ci_run_id == ''
               uses: android-actions/setup-android@v4
               with:
                   packages: 'platforms;android-37.0 build-tools;37.0.0 platform-tools'
@@ -77,6 +84,7 @@ jobs:
 
 
             - name: Prepare signing
+              if: inputs.ci_run_id == ''
               shell: bash
               env:
                   KEYSTORE: ${{ secrets.KEYSTORE }}
@@ -146,16 +154,39 @@ jobs:
 
                   echo "Keystore and alias verified."
 
+            - name: Download prebuilt APKs from CI
+              if: inputs.ci_run_id != ''
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  CI_RUN_ID: ${{ inputs.ci_run_id }}
+              run: |
+                  set -euo pipefail
+                  mkdir -p app/build/outputs/apk/release app/build/outputs/apk/debug
+                  gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" -n NexFusion-APKs -D ci-apks
+                  if [[ -f ci-apks/NexFusion-release.apk ]]; then
+                    cp ci-apks/NexFusion-release.apk app/build/outputs/apk/release/app-release.apk
+                  fi
+                  if [[ -f ci-apks/NexFusion-debug.apk ]]; then
+                    cp ci-apks/NexFusion-debug.apk app/build/outputs/apk/debug/app-debug.apk
+                  fi
+
             - name: Build module and patcher API
               shell: bash
+              env:
+                  CI_RUN_ID: ${{ inputs.ci_run_id }}
               run: |
                   set -euo pipefail
 
-                  ./gradlew \
-                    :app:assembleRelease \
-                    :app:assembleDebug \
-                    :patcher:publishAllPublicationsToReleaseRepository \
-                    --no-configuration-cache
+                  if [[ -n "$CI_RUN_ID" ]]; then
+                    ./gradlew :patcher:publishAllPublicationsToReleaseRepository --no-configuration-cache
+                  else
+                    ./gradlew \
+                      :app:assembleRelease \
+                      :app:assembleDebug \
+                      :patcher:publishAllPublicationsToReleaseRepository \
+                      --no-configuration-cache
+                  fi
                   ./gradlew -p build-logic \
                     publishAllPublicationsToReleaseRepository \
                     --no-configuration-cache
