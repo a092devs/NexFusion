@@ -179,55 +179,49 @@ object AppUpdateChecker {
 
         if (entries.isEmpty()) return null
 
-        val chosen = if (includePrerelease) {
-            entries.maxWithOrNull { a, b ->
+        val comparator = Comparator<AtomEntry> { a, b ->
+            if (includePrerelease) {
                 val isPreA = a.isPre || a.tag.equals("autobuild", ignoreCase = true) || a.tag.equals("nightly", ignoreCase = true) || a.tag.equals("beta", ignoreCase = true)
                 val isPreB = b.isPre || b.tag.equals("autobuild", ignoreCase = true) || b.tag.equals("nightly", ignoreCase = true) || b.tag.equals("beta", ignoreCase = true)
                 if (isPreA && !isPreB) 1
                 else if (isPreB && !isPreA) -1
                 else VersionComparator.compare(a.tag, b.tag)
-            }
-        } else {
-            val stable = entries.filter { !it.isPre }
-            (stable.ifEmpty { entries }).maxWithOrNull { a, b ->
+            } else {
                 VersionComparator.compare(a.tag, b.tag)
             }
-        } ?: return null
+        }
+        val candidates = (if (includePrerelease) entries else entries.filter { !it.isPre }.ifEmpty { entries })
+            .sortedWith(comparator.reversed())
 
-        var apkUrl: String? = null
-        val expandedAssets = runCatching {
-            SourceClient.get("https://github.com/$repo/releases/expanded_assets/${chosen.tag}")
-        }.getOrNull()
+        val apkLinkRegex = Regex("""href="(/[^"]+/releases/download/[^"]+?\.apk)"""")
+        for (candidate in candidates) {
+            val expandedAssets = runCatching {
+                SourceClient.get("https://github.com/$repo/releases/expanded_assets/${candidate.tag}")
+            }.getOrNull() ?: continue
 
-        if (expandedAssets != null) {
-            val apkMatches = Regex("""href="(/[^"]+/releases/download/[^"]+?\.apk)"""").findAll(expandedAssets)
+            val apkMatches = apkLinkRegex.findAll(expandedAssets)
                 .map { "https://github.com" + it.groupValues[1] }
                 .toList()
-            apkUrl = if (buildType == AppSettings.BUILD_TYPE_DEBUG) {
+            if (apkMatches.isEmpty()) continue
+
+            val apkUrl = if (buildType == AppSettings.BUILD_TYPE_DEBUG) {
                 apkMatches.firstOrNull { it.contains("-debug.apk", ignoreCase = true) }
                     ?: apkMatches.firstOrNull()
             } else {
                 apkMatches.firstOrNull { !it.contains("-debug.apk", ignoreCase = true) }
                     ?: apkMatches.firstOrNull()
-            }
-        }
+            } ?: continue
 
-        if (apkUrl == null) {
-            apkUrl = if (buildType == AppSettings.BUILD_TYPE_DEBUG) {
-                "https://github.com/$repo/releases/download/${chosen.tag}/NexFusion-${chosen.tag}-debug.apk"
-            } else {
-                "https://github.com/$repo/releases/download/${chosen.tag}/NexFusion-${chosen.tag}.apk"
-            }
+            return AppRelease(
+                tag = candidate.tag,
+                versionCode = versionCodeOf(candidate.tag),
+                notes = candidate.content,
+                pageUrl = candidate.pageUrl,
+                apkUrl = apkUrl,
+                isPrerelease = candidate.isPre,
+                publishedAt = candidate.publishedAt,
+            )
         }
-
-        return AppRelease(
-            tag = chosen.tag,
-            versionCode = versionCodeOf(chosen.tag),
-            notes = chosen.content,
-            pageUrl = chosen.pageUrl,
-            apkUrl = apkUrl,
-            isPrerelease = chosen.isPre,
-            publishedAt = chosen.publishedAt,
-        )
+        return null
     }
 }
