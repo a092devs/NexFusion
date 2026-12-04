@@ -368,10 +368,13 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     fun checkUpdates(userInitiated: Boolean = false) {
         // Cancel any in-progress check so repeated taps don't stack up.
         updateCheckJob?.cancel()
+        val startMs = android.os.SystemClock.uptimeMillis()
+        _state.update { it.copy(checkingUpdates = true) }
         updateCheckJob = viewModelScope.launch {
-            // Small debounce so a quick tap doesn't retrigger immediately.
-            delay(200)
-            _state.update { it.copy(checkingUpdates = true) }
+            try {
+                if (!userInitiated) {
+                    delay(150)
+                }
             val includeBeta = settings.updateChannel == AppSettings.UPDATE_CHANNEL_BETA
             val targetBuildType = settings.updateBuildType
             val appUpdate = withContext(Dispatchers.IO) { runCatching { AppUpdateChecker.latest(includeBeta, targetBuildType) } }
@@ -427,6 +430,15 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                     state.sourcesWithUpdates.isNotEmpty() -> message(R.string.patch_updates_available)
                     else -> message(R.string.up_to_date)
                 }
+            }
+            } finally {
+                if (userInitiated) {
+                    val elapsed = android.os.SystemClock.uptimeMillis() - startMs
+                    if (elapsed < 400L) {
+                        delay(400L - elapsed)
+                    }
+                }
+                _state.update { it.copy(checkingUpdates = false) }
             }
         }
     }

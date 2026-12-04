@@ -5,6 +5,16 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.14
+
+- **Smooth Pull-to-Refresh:**
+  * Fixed the pull-to-refresh indicator snapping back before update checks start and ensured a smooth minimum refresh animation window.
+  * Added theme-native pull-to-refresh behavior for both Material 3 and Miuix.
+- **Patches & Sources UI:**
+  * Added an **Update all** banner at the top of the **Sources** tab whenever patch source updates are available, and removed the per-source refresh button in favor of pull-to-refresh.
+  * Persisted your selected patch sort order across app screens and restarts.
+  * Aligned the **Force stop** button and helper text on a single balanced row matching both Material 3 and Miuix layouts, and fixed the bullet character in bundle group headers.
+
 ## 5.1.13
 
 - **Patch Sorting & Menu Improvements:**

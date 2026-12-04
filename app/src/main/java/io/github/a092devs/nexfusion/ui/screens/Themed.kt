@@ -1151,3 +1151,32 @@ fun ThemedMenu(
         }
     }
 }
+
+/**
+ * Pull-to-refresh container matching the active theme: Miuix [PullToRefresh] with spring overscroll
+ * when the Miuix theme is active, or Material 3 [PullToRefreshBox] otherwise.
+ */
+@Composable
+fun ThemedPullToRefreshBox(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (isMiuixStyle) {
+        top.yukonga.miuix.kmp.basic.PullToRefresh(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = modifier,
+            content = content,
+        )
+    } else {
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = modifier,
+        ) {
+            content()
+        }
+    }
+}

@@ -100,6 +100,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean("hide_uninstalled_apps", false)
         set(value) = prefs.edit().putBoolean("hide_uninstalled_apps", value).apply()
 
+    /** Selected sort order for patches on AppPatchesScreen. */
+    var patchSortOrder: String
+        get() = prefs.getString("patch_sort_order", "NAME_ASC") ?: "NAME_ASC"
+        set(value) = prefs.edit().putString("patch_sort_order", value).apply()
+
     /**
      * Package names of supported applications the user chose to exclude/ignore from patching.
      * Excluded apps are silenced from scope warnings, update notifications, and in-process hooks.

@@ -140,7 +140,7 @@ fun HomeContent(
     val isMiuix = isMiuixStyle
 
     val listContent: @Composable (PaddingValues) -> Unit = { padding ->
-        PullToRefreshBox(
+        ThemedPullToRefreshBox(
             isRefreshing = state.checkingUpdates,
             onRefresh = onCheckUpdates,
             modifier = Modifier

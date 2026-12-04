@@ -5,6 +5,13 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -82,7 +89,7 @@ fun PatchesScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
         onCheckUpdates = { viewModel.checkUpdates(userInitiated = true) },
         onImport = viewModel::importBundle,
         onInstall = viewModel::install,
-        onRefreshSource = viewModel::refreshSource,
+        onUpdateAll = viewModel::updateAll,
         onSetSourceEnabled = viewModel::setSourceEnabled,
         onRemoveSource = viewModel::removeSource,
         onAddSource = viewModel::addSource,
@@ -99,7 +106,7 @@ fun PatchesContent(
     onCheckUpdates: () -> Unit,
     onImport: (Uri) -> Unit,
     onInstall: (PatchSource) -> Unit,
-    onRefreshSource: (PatchSource) -> Unit,
+    onUpdateAll: () -> Unit,
     onSetSourceEnabled: (PatchSource, Boolean) -> Unit,
     onRemoveSource: (PatchSource) -> Unit,
     onAddSource: (String, String, Boolean) -> Unit,
@@ -155,7 +162,7 @@ fun PatchesContent(
                 }
             }
 
-            PullToRefreshBox(
+            ThemedPullToRefreshBox(
                 isRefreshing = state.checkingUpdates,
                 onRefresh = onCheckUpdates,
                 modifier = Modifier.fillMaxSize(),
@@ -177,12 +184,23 @@ fun PatchesContent(
                             }
                         }
 
+                        if (state.sourcesWithUpdates.isNotEmpty()) {
+                            item {
+                                ActionCard(
+                                    icon = icons.install,
+                                    title = stringResource(R.string.patch_updates_available),
+                                    text = state.sourcesWithUpdates.joinToString(", ") { it.name },
+                                    primary = stringResource(R.string.action_update_all) to onUpdateAll,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                )
+                            }
+                        }
+
                         items(state.sources, key = { it.id }) { source ->
                             SourceCard(
                                 source = source,
                                 state = state,
                                 onInstall = { onInstall(source) },
-                                onRefresh = { onRefreshSource(source) },
                                 onEnabledChange = { onSetSourceEnabled(source, it) },
                                 onChangelog = { release -> changelog = "${source.name} ${release.first}" to release.second },
                                 onRemove = { confirm = source.name to { onRemoveSource(source) } },
@@ -387,7 +405,6 @@ private fun SourceCard(
     source: PatchSource,
     state: ManagerState,
     onInstall: () -> Unit,
-    onRefresh: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
     onChangelog: (Pair<String, String>) -> Unit,
     onRemove: () -> Unit,
@@ -584,21 +601,10 @@ private fun SourceCard(
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                ThemedIconButton(
-                    onClick = onRefresh,
-                    enabled = !busy,
-                    modifier = Modifier.size(34.dp),
-                ) {
-                    Icon(
-                        imageVector = icons.refresh,
-                        contentDescription = stringResource(R.string.action_refresh),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
                 if (latest != null && latest.changelog.isNotBlank()) {
                     ThemedCompactTonalButton(
                         label = stringResource(R.string.action_changelog),

@@ -109,7 +109,17 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
     var reload by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
-    var patchSortOrder by remember { mutableStateOf(PatchSortOrder.NAME_ASC) }
+    val appSettings = remember(context) { io.github.a092devs.nexfusion.updates.AppSettings(context) }
+    var patchSortOrder by remember {
+        mutableStateOf(
+            PatchSortOrder.entries.firstOrNull { it.name == appSettings.patchSortOrder }
+                ?: PatchSortOrder.NAME_ASC,
+        )
+    }
+    val selectSortOrder: (PatchSortOrder) -> Unit = { order ->
+        patchSortOrder = order
+        appSettings.patchSortOrder = order.name
+    }
     var patchSearchQuery by remember { mutableStateOf("") }
     val bundleResCache = remember { mutableMapOf<String, BundleManifest.BundleResources?>() }
 
@@ -428,26 +438,28 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                     }
 
                     item {
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = DesignTokens.contentPaddingHorizontal, vertical = DesignTokens.spaceSm),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                .padding(
+                                    start = if (isMiuix) 32.dp else DesignTokens.contentPaddingHorizontal,
+                                    end = DesignTokens.contentPaddingHorizontal,
+                                    top = DesignTokens.spaceSm,
+                                    bottom = DesignTokens.spaceSm,
+                                ),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                stringResource(R.string.force_stop_to_apply_summary),
+                                text = stringResource(R.string.force_stop_to_apply_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
                             )
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.CenterEnd,
-                            ) {
-                                ThemedOutlinedButton(
-                                    label = stringResource(R.string.action_force_stop),
-                                    onClick = { viewModel.forceStopApp(packageName) },
-                                )
-                            }
+                            ThemedOutlinedButton(
+                                label = stringResource(R.string.action_force_stop),
+                                onClick = { viewModel.forceStopApp(packageName) },
+                            )
                         }
                     }
 
@@ -491,7 +503,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                         if (filteredPatches.isNotEmpty()) {
                             item(key = group.bundle.id) {
                                 val title = if (group.sourceName != null) {
-                                    "${group.bundle.name} v${group.bundle.version} â€¢ ${group.sourceName}"
+                                    "${group.bundle.name} v${group.bundle.version} \u2022 ${group.sourceName}"
                                 } else {
                                     "${group.bundle.name} v${group.bundle.version}"
                                 }
@@ -600,10 +612,10 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                             expanded = sortMenuExpanded,
                             onDismissRequest = { sortMenuExpanded = false },
                             items = listOf(
-                                ThemedMenuItem(stringResource(R.string.sort_name_asc), selected = patchSortOrder == PatchSortOrder.NAME_ASC) { patchSortOrder = PatchSortOrder.NAME_ASC },
-                                ThemedMenuItem(stringResource(R.string.sort_name_desc), selected = patchSortOrder == PatchSortOrder.NAME_DESC) { patchSortOrder = PatchSortOrder.NAME_DESC },
-                                ThemedMenuItem(stringResource(R.string.sort_enabled_first), selected = patchSortOrder == PatchSortOrder.ENABLED_FIRST) { patchSortOrder = PatchSortOrder.ENABLED_FIRST },
-                                ThemedMenuItem(stringResource(R.string.sort_disabled_first), selected = patchSortOrder == PatchSortOrder.DISABLED_FIRST) { patchSortOrder = PatchSortOrder.DISABLED_FIRST },
+                                ThemedMenuItem(stringResource(R.string.sort_name_asc), selected = patchSortOrder == PatchSortOrder.NAME_ASC) { selectSortOrder(PatchSortOrder.NAME_ASC) },
+                                ThemedMenuItem(stringResource(R.string.sort_name_desc), selected = patchSortOrder == PatchSortOrder.NAME_DESC) { selectSortOrder(PatchSortOrder.NAME_DESC) },
+                                ThemedMenuItem(stringResource(R.string.sort_enabled_first), selected = patchSortOrder == PatchSortOrder.ENABLED_FIRST) { selectSortOrder(PatchSortOrder.ENABLED_FIRST) },
+                                ThemedMenuItem(stringResource(R.string.sort_disabled_first), selected = patchSortOrder == PatchSortOrder.DISABLED_FIRST) { selectSortOrder(PatchSortOrder.DISABLED_FIRST) },
                             ),
                         )
                     }
@@ -668,10 +680,10 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                 expanded = sortMenuExpanded,
                                 onDismissRequest = { sortMenuExpanded = false },
                                 items = listOf(
-                                    ThemedMenuItem(stringResource(R.string.sort_name_asc), selected = patchSortOrder == PatchSortOrder.NAME_ASC) { patchSortOrder = PatchSortOrder.NAME_ASC },
-                                    ThemedMenuItem(stringResource(R.string.sort_name_desc), selected = patchSortOrder == PatchSortOrder.NAME_DESC) { patchSortOrder = PatchSortOrder.NAME_DESC },
-                                    ThemedMenuItem(stringResource(R.string.sort_enabled_first), selected = patchSortOrder == PatchSortOrder.ENABLED_FIRST) { patchSortOrder = PatchSortOrder.ENABLED_FIRST },
-                                    ThemedMenuItem(stringResource(R.string.sort_disabled_first), selected = patchSortOrder == PatchSortOrder.DISABLED_FIRST) { patchSortOrder = PatchSortOrder.DISABLED_FIRST },
+                                    ThemedMenuItem(stringResource(R.string.sort_name_asc), selected = patchSortOrder == PatchSortOrder.NAME_ASC) { selectSortOrder(PatchSortOrder.NAME_ASC) },
+                                    ThemedMenuItem(stringResource(R.string.sort_name_desc), selected = patchSortOrder == PatchSortOrder.NAME_DESC) { selectSortOrder(PatchSortOrder.NAME_DESC) },
+                                    ThemedMenuItem(stringResource(R.string.sort_enabled_first), selected = patchSortOrder == PatchSortOrder.ENABLED_FIRST) { selectSortOrder(PatchSortOrder.ENABLED_FIRST) },
+                                    ThemedMenuItem(stringResource(R.string.sort_disabled_first), selected = patchSortOrder == PatchSortOrder.DISABLED_FIRST) { selectSortOrder(PatchSortOrder.DISABLED_FIRST) },
                                 ),
                             )
                         }
