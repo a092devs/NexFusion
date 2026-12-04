@@ -36,6 +36,7 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             tag: ${{ env.TAG }}
+            notify_telegram: ${{ steps.create_release.outputs.notify_telegram }}
 
         permissions:
             contents: write
@@ -233,7 +234,13 @@ jobs:
                     } >> release-notes.md
                   fi
 
+                  {
+                    printf '\n\n---\n'
+                    printf '📢 Telegram Channel: [@nexfusion](https://t.me/nexfusion)\n'
+                  } >> release-notes.md
+
             - name: Create release
+              id: create_release
               shell: bash
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -273,8 +280,10 @@ jobs:
                   if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
                     echo "Release $RELEASE_TAG already exists; uploading assets."
                     gh release upload "$RELEASE_TAG" "${RELEASE_ASSETS[@]}" --clobber
+                    echo "notify_telegram=false" >> "$GITHUB_OUTPUT"
                   else
                     gh release create "${RELEASE_ARGS[@]}"
+                    echo "notify_telegram=true" >> "$GITHUB_OUTPUT"
                   fi
 
             - name: Publish to Xposed Modules Repo
@@ -386,6 +395,7 @@ jobs:
 
     telegram:
         needs: build
+        if: needs.build.outputs.notify_telegram == 'true'
         uses: ./.github/workflows/telegram-publish.yml
         with:
             tag: ${{ needs.build.outputs.tag }}
