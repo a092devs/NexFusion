@@ -84,10 +84,11 @@
     <string name="action_disable_all">Disable all</string>
     <string name="sort_patches_label">Sort: %s</string>
     <string name="sort_default">Default</string>
+    <string name="action_sort_patches">Sort patches</string>
     <string name="sort_enabled_first">Enabled first</string>
     <string name="sort_disabled_first">Disabled first</string>
-    <string name="sort_name_asc">Name (A–Z)</string>
-    <string name="sort_name_desc">Name (Z–A)</string>
+    <string name="sort_name_asc">A to Z</string>
+    <string name="sort_name_desc">Z to A</string>
 
     <!-- Settings -->
     <string name="settings_updates">Updates</string>

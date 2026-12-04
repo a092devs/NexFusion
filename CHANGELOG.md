@@ -5,6 +5,14 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.13
+
+- **Patch Sorting & Menu Improvements:**
+  * Moved patch sorting into the top app bar with a dedicated sort icon and clear options (**A to Z**, **Z to A**, **Enabled first**, and **Disabled first**), highlighting the active selection with a checkmark.
+  * Moved **Enable all** and **Disable all** into the top bar overflow menu (`⋮`) and right-aligned **Force stop** above the patch toggles for a cleaner layout.
+  * Unified dropdown menus across Material 3 and Miuix themes so they open cleanly below the anchor icon with consistent styling and proper screen-edge spacing on all screen sizes.
+- **Telegram Channel:** [@nexfusion](https://t.me/nexfusion)
+
 ## 5.1.12
 
 - **Patch Sorting:**

@@ -284,7 +284,7 @@
     <string name="sort_default">默认</string>
     <string name="sort_enabled_first">已启用优先</string>
     <string name="sort_disabled_first">已禁用优先</string>
-    <string name="sort_name_asc">名称 (A–Z)</string>
-    <string name="sort_name_desc">名称 (Z–A)</string>
+    <string name="sort_name_asc">A 到 Z</string>
+    <string name="sort_name_desc">Z 到 A</string>
 </resources>
 

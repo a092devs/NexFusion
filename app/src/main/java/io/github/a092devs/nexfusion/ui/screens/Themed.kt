@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -537,11 +538,22 @@ fun ThemedOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
 ) {
     if (isMiuixStyle) {
         MiuixTextButton(text = label, onClick = onClick, modifier = modifier, enabled = enabled)
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) { Text(label) }
+        OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(label)
+        }
     }
 }
 
@@ -1091,10 +1103,11 @@ private fun changelogAnnotatedString(
 data class ThemedMenuItem(
     val label: String,
     val icon: ImageVector? = null,
+    val selected: Boolean = false,
     val onClick: () -> Unit,
 )
 
-/** Overflow menu on the active theme: official Miuix popup or the Material 3 dropdown. */
+/** Overflow menu on the active theme: unified DropdownMenu positioned below the anchor with safe screen margins. */
 @Composable
 fun ThemedMenu(
     expanded: Boolean,
@@ -1102,36 +1115,39 @@ fun ThemedMenu(
     items: List<ThemedMenuItem>,
     modifier: Modifier = Modifier,
 ) {
-    if (isMiuixStyle) {
-        if (!expanded) return
-        WindowListPopup(show = true, popupModifier = modifier, onDismissRequest = onDismissRequest) {
-            ListPopupColumn {
-                items.forEachIndexed { index, item ->
-                    DropdownImpl(
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier,
+    ) {
+        items.forEach { item ->
+            DropdownMenuItem(
+                text = {
+                    Text(
                         text = item.label,
-                        optionSize = items.size,
-                        isSelected = false,
-                        index = index,
-                        onSelectedIndexChange = {
-                            onDismissRequest()
-                            item.onClick()
-                        },
+                        fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (item.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
-                }
-            }
-        }
-    } else {
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, modifier = modifier) {
-            items.forEach { item ->
-                DropdownMenuItem(
-                    text = { Text(item.label) },
-                    leadingIcon = item.icon?.let { icon -> { Icon(icon, contentDescription = null) } },
-                    onClick = {
-                        onDismissRequest()
-                        item.onClick()
-                    },
-                )
-            }
+                },
+                leadingIcon = item.icon?.let { icon -> { Icon(icon, contentDescription = null) } },
+                trailingIcon = if (item.selected) {
+                    {
+                        Icon(
+                            Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                } else {
+                    null
+                },
+                onClick = {
+                    onDismissRequest()
+                    item.onClick()
+                },
+            )
         }
     }
 }

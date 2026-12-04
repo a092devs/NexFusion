@@ -28,6 +28,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -104,7 +109,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
     var reload by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
-    var patchSortOrder by remember { mutableStateOf(PatchSortOrder.DEFAULT) }
+    var patchSortOrder by remember { mutableStateOf(PatchSortOrder.NAME_ASC) }
     var patchSearchQuery by remember { mutableStateOf("") }
     val bundleResCache = remember { mutableMapOf<String, BundleManifest.BundleResources?>() }
 
@@ -134,6 +139,36 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
     val icons = appIcons()
     val isExcluded = state.ignoredPackages.contains(packageName)
     val patchMenuItems: List<ThemedMenuItem> = listOf(
+        ThemedMenuItem(
+            label = stringResource(R.string.action_enable_all),
+            onClick = {
+                val currentGroups = result?.getOrNull().orEmpty()
+                viewModel.setAllPatches(packageName, currentGroups, state = true)
+                val newMap = enabled.value.toMutableMap()
+                for (group in currentGroups) {
+                    for ((patch, _) in group.patches) {
+                        newMap[patchPreferenceKey(group.bundle.id, patch.name)] = true
+                    }
+                }
+                enabled.value = newMap
+                reload++
+            },
+        ),
+        ThemedMenuItem(
+            label = stringResource(R.string.action_disable_all),
+            onClick = {
+                val currentGroups = result?.getOrNull().orEmpty()
+                viewModel.setAllPatches(packageName, currentGroups, state = false)
+                val newMap = enabled.value.toMutableMap()
+                for (group in currentGroups) {
+                    for ((patch, _) in group.patches) {
+                        newMap[patchPreferenceKey(group.bundle.id, patch.name)] = false
+                    }
+                }
+                enabled.value = newMap
+                reload++
+            },
+        ),
         ThemedMenuItem(
             label = stringResource(if (isExcluded) R.string.action_include_patching else R.string.action_exclude_patching),
             onClick = {
@@ -404,69 +439,14 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            FlowRow(
+                            Box(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                contentAlignment = Alignment.CenterEnd,
                             ) {
-                                ThemedOutlinedButton(
-                                    label = stringResource(R.string.action_enable_all),
-                                    onClick = {
-                                        val currentGroups = result?.getOrNull() ?: groups
-                                        viewModel.setAllPatches(packageName, currentGroups, state = true)
-                                        val newMap = enabled.value.toMutableMap()
-                                        for (group in currentGroups) {
-                                            for ((patch, _) in group.patches) {
-                                                newMap[patchPreferenceKey(group.bundle.id, patch.name)] = true
-                                            }
-                                        }
-                                        enabled.value = newMap
-                                        reload++
-                                    },
-                                )
-                                ThemedOutlinedButton(
-                                    label = stringResource(R.string.action_disable_all),
-                                    onClick = {
-                                        val currentGroups = result?.getOrNull() ?: groups
-                                        viewModel.setAllPatches(packageName, currentGroups, state = false)
-                                        val newMap = enabled.value.toMutableMap()
-                                        for (group in currentGroups) {
-                                            for ((patch, _) in group.patches) {
-                                                newMap[patchPreferenceKey(group.bundle.id, patch.name)] = false
-                                            }
-                                        }
-                                        enabled.value = newMap
-                                        reload++
-                                    },
-                                )
                                 ThemedOutlinedButton(
                                     label = stringResource(R.string.action_force_stop),
                                     onClick = { viewModel.forceStopApp(packageName) },
                                 )
-                                Box {
-                                    val sortLabel = when (patchSortOrder) {
-                                        PatchSortOrder.DEFAULT -> stringResource(R.string.sort_default)
-                                        PatchSortOrder.ENABLED_FIRST -> stringResource(R.string.sort_enabled_first)
-                                        PatchSortOrder.DISABLED_FIRST -> stringResource(R.string.sort_disabled_first)
-                                        PatchSortOrder.NAME_ASC -> stringResource(R.string.sort_name_asc)
-                                        PatchSortOrder.NAME_DESC -> stringResource(R.string.sort_name_desc)
-                                    }
-                                    ThemedOutlinedButton(
-                                        label = stringResource(R.string.sort_patches_label, sortLabel),
-                                        onClick = { sortMenuExpanded = true },
-                                    )
-                                    ThemedMenu(
-                                        expanded = sortMenuExpanded,
-                                        onDismissRequest = { sortMenuExpanded = false },
-                                        items = listOf(
-                                            ThemedMenuItem(stringResource(R.string.sort_default)) { patchSortOrder = PatchSortOrder.DEFAULT },
-                                            ThemedMenuItem(stringResource(R.string.sort_enabled_first)) { patchSortOrder = PatchSortOrder.ENABLED_FIRST },
-                                            ThemedMenuItem(stringResource(R.string.sort_disabled_first)) { patchSortOrder = PatchSortOrder.DISABLED_FIRST },
-                                            ThemedMenuItem(stringResource(R.string.sort_name_asc)) { patchSortOrder = PatchSortOrder.NAME_ASC },
-                                            ThemedMenuItem(stringResource(R.string.sort_name_desc)) { patchSortOrder = PatchSortOrder.NAME_DESC },
-                                        ),
-                                    )
-                                }
                             }
                         }
                     }
@@ -493,7 +473,6 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                             }
                         }.let { list ->
                             when (patchSortOrder) {
-                                PatchSortOrder.DEFAULT -> list
                                 PatchSortOrder.ENABLED_FIRST -> list.sortedWith { a, b ->
                                     val aOn = enabled.value[patchPreferenceKey(group.bundle.id, a.first.name)] ?: a.first.use
                                     val bOn = enabled.value[patchPreferenceKey(group.bundle.id, b.first.name)] ?: b.first.use
@@ -512,7 +491,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                         if (filteredPatches.isNotEmpty()) {
                             item(key = group.bundle.id) {
                                 val title = if (group.sourceName != null) {
-                                    "${group.bundle.name} v${group.bundle.version} • ${group.sourceName}"
+                                    "${group.bundle.name} v${group.bundle.version} â€¢ ${group.sourceName}"
                                 } else {
                                     "${group.bundle.name} v${group.bundle.version}"
                                 }
@@ -533,7 +512,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                                 val isDuplicate = patch.name in group.duplicateNames
                                                 val descriptionText = locDesc.takeIf { it.isNotEmpty() }
                                                 val supportingText = if (isDuplicate) {
-                                                    listOfNotNull(descriptionText, "⚠️ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" • ")
+                                                    listOfNotNull(descriptionText, "âš ï¸ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" â€¢ ")
                                                 } else {
                                                     descriptionText
                                                 }
@@ -563,7 +542,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                     val isDuplicate = patch.name in group.duplicateNames
                                     val descriptionText = locDesc.takeIf { it.isNotEmpty() }
                                     val supportingText = if (isDuplicate) {
-                                        listOfNotNull(descriptionText, "⚠️ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" • ")
+                                        listOfNotNull(descriptionText, "âš ï¸ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" â€¢ ")
                                     } else {
                                         descriptionText
                                     }
@@ -605,6 +584,29 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                     }
                 },
                 actions = {
+                    Box {
+                        ThemedIconButton(onClick = { sortMenuExpanded = true }) {
+                            Icon(
+                                sortIconVector,
+                                contentDescription = stringResource(R.string.action_sort_patches),
+                                tint = if (patchSortOrder != PatchSortOrder.NAME_ASC) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                        }
+                        ThemedMenu(
+                            expanded = sortMenuExpanded,
+                            onDismissRequest = { sortMenuExpanded = false },
+                            items = listOf(
+                                ThemedMenuItem(stringResource(R.string.sort_name_asc), selected = patchSortOrder == PatchSortOrder.NAME_ASC) { patchSortOrder = PatchSortOrder.NAME_ASC },
+                                ThemedMenuItem(stringResource(R.string.sort_name_desc), selected = patchSortOrder == PatchSortOrder.NAME_DESC) { patchSortOrder = PatchSortOrder.NAME_DESC },
+                                ThemedMenuItem(stringResource(R.string.sort_enabled_first), selected = patchSortOrder == PatchSortOrder.ENABLED_FIRST) { patchSortOrder = PatchSortOrder.ENABLED_FIRST },
+                                ThemedMenuItem(stringResource(R.string.sort_disabled_first), selected = patchSortOrder == PatchSortOrder.DISABLED_FIRST) { patchSortOrder = PatchSortOrder.DISABLED_FIRST },
+                            ),
+                        )
+                    }
                     if (liveInfo.isInstalled) {
                         ThemedIconButton(onClick = {
                             context.startActivity(
@@ -650,6 +652,29 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                         }
                     },
                     actions = {
+                        Box {
+                            ThemedIconButton(onClick = { sortMenuExpanded = true }) {
+                                Icon(
+                                    sortIconVector,
+                                    contentDescription = stringResource(R.string.action_sort_patches),
+                                tint = if (patchSortOrder != PatchSortOrder.NAME_ASC) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                )
+                            }
+                            ThemedMenu(
+                                expanded = sortMenuExpanded,
+                                onDismissRequest = { sortMenuExpanded = false },
+                                items = listOf(
+                                    ThemedMenuItem(stringResource(R.string.sort_name_asc), selected = patchSortOrder == PatchSortOrder.NAME_ASC) { patchSortOrder = PatchSortOrder.NAME_ASC },
+                                    ThemedMenuItem(stringResource(R.string.sort_name_desc), selected = patchSortOrder == PatchSortOrder.NAME_DESC) { patchSortOrder = PatchSortOrder.NAME_DESC },
+                                    ThemedMenuItem(stringResource(R.string.sort_enabled_first), selected = patchSortOrder == PatchSortOrder.ENABLED_FIRST) { patchSortOrder = PatchSortOrder.ENABLED_FIRST },
+                                    ThemedMenuItem(stringResource(R.string.sort_disabled_first), selected = patchSortOrder == PatchSortOrder.DISABLED_FIRST) { patchSortOrder = PatchSortOrder.DISABLED_FIRST },
+                                ),
+                            )
+                        }
                         if (liveInfo.isInstalled) {
                             ThemedIconButton(onClick = {
                                 context.startActivity(
@@ -674,10 +699,40 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
     }
 }
 
+private val sortIconVector: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "SortLinesArrow",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(androidx.compose.ui.graphics.Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            // Three descending bars on the left
+            moveTo(3f, 7f)
+            lineTo(13f, 7f)
+            moveTo(3f, 12f)
+            lineTo(10f, 12f)
+            moveTo(3f, 17f)
+            lineTo(7f, 17f)
+            // Downward arrow on the right
+            moveTo(17f, 6f)
+            lineTo(17f, 18f)
+            moveTo(13.5f, 14.5f)
+            lineTo(17f, 18f)
+            lineTo(20.5f, 14.5f)
+        }
+    }.build()
+}
+
 private enum class PatchSortOrder {
-    DEFAULT,
-    ENABLED_FIRST,
-    DISABLED_FIRST,
     NAME_ASC,
     NAME_DESC,
+    ENABLED_FIRST,
+    DISABLED_FIRST,
 }
