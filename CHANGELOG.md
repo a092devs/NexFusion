@@ -5,6 +5,15 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.12
+
+- **Patch Sorting:**
+  * Added a sort menu on the app patches screen to sort patches by Default, Enabled first, Disabled first, Name (A–Z), or Name (Z–A).
+- **Bundle File Opening:**
+  * Improved `.nxb` bundle detection on Android 16 and across OEM file managers and messaging apps, including support for `SEND` intents and archive/binary MIME types.
+- **Localization:**
+  * Added Simplified Chinese translations for the new patch sorting options.
+
 ## 5.1.11
 
 - **Dynamic App Detection & Migration:**

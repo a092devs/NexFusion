@@ -146,8 +146,16 @@ class MainActivity : ComponentActivity() {
     /** External .nxb bundle URI opened via ACTION_VIEW, consumed once. */
     private var requestedImportUri by mutableStateOf<Uri?>(null)
 
-    private fun extractBundleUri(intent: Intent?): Uri? =
-        if (intent?.action == Intent.ACTION_VIEW) intent.data else null
+    @Suppress("DEPRECATION")
+    private fun extractBundleUri(intent: Intent?): Uri? = when (intent?.action) {
+        Intent.ACTION_VIEW -> intent.data
+        Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+        else -> null
+    }
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(io.github.a092devs.nexfusion.core.AppLocale.wrap(newBase))

@@ -280,5 +280,11 @@
     <string name="badge_dual_app_count">双开 ×%d</string>
     <string name="stale_scope_dialog_title">从作用域移除不支持的应用</string>
     <string name="stale_scope_dialog_message">以下应用已不再受支持或已被排除，且无法自动从 LSPosed 作用域中移除。请在 LSPosed 中手动取消勾选：\n\n%s</string>
+    <string name="sort_patches_label">排序：%s</string>
+    <string name="sort_default">默认</string>
+    <string name="sort_enabled_first">已启用优先</string>
+    <string name="sort_disabled_first">已禁用优先</string>
+    <string name="sort_name_asc">名称 (A–Z)</string>
+    <string name="sort_name_desc">名称 (Z–A)</string>
 </resources>
 

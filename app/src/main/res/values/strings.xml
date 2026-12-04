@@ -82,6 +82,12 @@
     <string name="action_restore_defaults">Restore defaults</string>
     <string name="action_enable_all">Enable all</string>
     <string name="action_disable_all">Disable all</string>
+    <string name="sort_patches_label">Sort: %s</string>
+    <string name="sort_default">Default</string>
+    <string name="sort_enabled_first">Enabled first</string>
+    <string name="sort_disabled_first">Disabled first</string>
+    <string name="sort_name_asc">Name (A–Z)</string>
+    <string name="sort_name_desc">Name (Z–A)</string>
 
     <!-- Settings -->
     <string name="settings_updates">Updates</string>

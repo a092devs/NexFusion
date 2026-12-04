@@ -103,6 +103,8 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
     val enabled = remember { mutableStateOf(initialMap) }
     var reload by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    var patchSortOrder by remember { mutableStateOf(PatchSortOrder.DEFAULT) }
     var patchSearchQuery by remember { mutableStateOf("") }
     val bundleResCache = remember { mutableMapOf<String, BundleManifest.BundleResources?>() }
 
@@ -441,6 +443,30 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                     label = stringResource(R.string.action_force_stop),
                                     onClick = { viewModel.forceStopApp(packageName) },
                                 )
+                                Box {
+                                    val sortLabel = when (patchSortOrder) {
+                                        PatchSortOrder.DEFAULT -> stringResource(R.string.sort_default)
+                                        PatchSortOrder.ENABLED_FIRST -> stringResource(R.string.sort_enabled_first)
+                                        PatchSortOrder.DISABLED_FIRST -> stringResource(R.string.sort_disabled_first)
+                                        PatchSortOrder.NAME_ASC -> stringResource(R.string.sort_name_asc)
+                                        PatchSortOrder.NAME_DESC -> stringResource(R.string.sort_name_desc)
+                                    }
+                                    ThemedOutlinedButton(
+                                        label = stringResource(R.string.sort_patches_label, sortLabel),
+                                        onClick = { sortMenuExpanded = true },
+                                    )
+                                    ThemedMenu(
+                                        expanded = sortMenuExpanded,
+                                        onDismissRequest = { sortMenuExpanded = false },
+                                        items = listOf(
+                                            ThemedMenuItem(stringResource(R.string.sort_default)) { patchSortOrder = PatchSortOrder.DEFAULT },
+                                            ThemedMenuItem(stringResource(R.string.sort_enabled_first)) { patchSortOrder = PatchSortOrder.ENABLED_FIRST },
+                                            ThemedMenuItem(stringResource(R.string.sort_disabled_first)) { patchSortOrder = PatchSortOrder.DISABLED_FIRST },
+                                            ThemedMenuItem(stringResource(R.string.sort_name_asc)) { patchSortOrder = PatchSortOrder.NAME_ASC },
+                                            ThemedMenuItem(stringResource(R.string.sort_name_desc)) { patchSortOrder = PatchSortOrder.NAME_DESC },
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }
@@ -464,6 +490,22 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                     patch.description.lowercase().contains(q) ||
                                     locName.lowercase().contains(q) ||
                                     locDesc.lowercase().contains(q)
+                            }
+                        }.let { list ->
+                            when (patchSortOrder) {
+                                PatchSortOrder.DEFAULT -> list
+                                PatchSortOrder.ENABLED_FIRST -> list.sortedWith { a, b ->
+                                    val aOn = enabled.value[patchPreferenceKey(group.bundle.id, a.first.name)] ?: a.first.use
+                                    val bOn = enabled.value[patchPreferenceKey(group.bundle.id, b.first.name)] ?: b.first.use
+                                    bOn.compareTo(aOn).takeIf { it != 0 } ?: a.second.lowercase().compareTo(b.second.lowercase())
+                                }
+                                PatchSortOrder.DISABLED_FIRST -> list.sortedWith { a, b ->
+                                    val aOn = enabled.value[patchPreferenceKey(group.bundle.id, a.first.name)] ?: a.first.use
+                                    val bOn = enabled.value[patchPreferenceKey(group.bundle.id, b.first.name)] ?: b.first.use
+                                    aOn.compareTo(bOn).takeIf { it != 0 } ?: a.second.lowercase().compareTo(b.second.lowercase())
+                                }
+                                PatchSortOrder.NAME_ASC -> list.sortedBy { it.second.lowercase() }
+                                PatchSortOrder.NAME_DESC -> list.sortedByDescending { it.second.lowercase() }
                             }
                         }
 
@@ -630,4 +672,12 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
             contentBody(padding)
         }
     }
+}
+
+private enum class PatchSortOrder {
+    DEFAULT,
+    ENABLED_FIRST,
+    DISABLED_FIRST,
+    NAME_ASC,
+    NAME_DESC,
 }
