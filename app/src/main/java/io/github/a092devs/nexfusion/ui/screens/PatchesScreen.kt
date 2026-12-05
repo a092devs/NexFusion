@@ -186,13 +186,49 @@ fun PatchesContent(
 
                         if (state.sourcesWithUpdates.isNotEmpty()) {
                             item {
-                                ActionCard(
-                                    icon = icons.install,
-                                    title = stringResource(R.string.patch_updates_available),
-                                    text = state.sourcesWithUpdates.joinToString(", ") { it.name },
-                                    primary = stringResource(R.string.action_update_all) to onUpdateAll,
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                )
+                                val updatingAll = state.busySources.isNotEmpty() || state.sourceDownloadProgress.isNotEmpty()
+                                ThemedCard(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                ) {
+                                    Column(Modifier.padding(18.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                icons.install,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(
+                                                stringResource(R.string.patch_updates_available),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                        val updateNames = state.sourcesWithUpdates.joinToString(", ") { it.name }
+                                        if (updateNames.isNotEmpty()) {
+                                            Text(
+                                                updateNames,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(top = 6.dp),
+                                            )
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(
+                                            horizontalArrangement = Arrangement.End,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            ThemedCompactFilledButton(
+                                                label = stringResource(R.string.action_update_all),
+                                                icon = icons.update,
+                                                loading = updatingAll,
+                                                onClick = onUpdateAll,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
 

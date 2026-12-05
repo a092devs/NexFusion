@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.15
+
+- **Patches & Sources UI:**
+  * Updated the **Update all** button in the **Sources** tab to match the app's button styling across both Material 3 and Miuix themes.
+
 ## 5.1.14
 
 - **Smooth Pull-to-Refresh:**
