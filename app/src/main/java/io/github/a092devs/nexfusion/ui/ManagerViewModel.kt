@@ -997,9 +997,24 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     fun forceStopApp(packageName: String) {
         viewModelScope.launch(Dispatchers.IO) {
             var stoppedViaRoot = false
-            runCatching {
-                val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "am force-stop $packageName"))
-                stoppedViaRoot = process.waitFor() == 0
+            val rootCommands = listOf(
+                "/system/bin/am force-stop --user 0 $packageName",
+                "/system/bin/am force-stop $packageName",
+                "am force-stop $packageName",
+            )
+            for (cmd in rootCommands) {
+                if (stoppedViaRoot) break
+                runCatching {
+                    val process = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
+                    process.inputStream.bufferedReader().use { it.readText() }
+                    process.errorStream.bufferedReader().use { it.readText() }
+                    val finished = process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)
+                    if (finished && process.exitValue() == 0) {
+                        stoppedViaRoot = true
+                    } else if (!finished) {
+                        process.destroyForcibly()
+                    }
+                }
             }
             if (!stoppedViaRoot) {
                 runCatching {
