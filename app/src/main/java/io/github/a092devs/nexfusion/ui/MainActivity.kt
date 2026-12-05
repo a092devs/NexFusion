@@ -497,7 +497,8 @@ private fun ManagerApp(
     val blurSupported = isRuntimeShaderSupported()
     val canvasBg = MaterialTheme.colorScheme.background
     val isTranslucent = state.floatingBarTranslucent
-    val backdrop = if (isMiuix && floatingNavigation && blurSupported && isTranslucent) {
+    val isWindowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    val backdrop = if (isMiuix && floatingNavigation && blurSupported && isTranslucent && isWindowFocused) {
         rememberLayerBackdrop {
             drawRect(canvasBg)
             drawContent()
