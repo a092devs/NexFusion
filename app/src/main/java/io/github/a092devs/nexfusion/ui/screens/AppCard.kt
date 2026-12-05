@@ -69,6 +69,7 @@ fun AppCard(
     app: AppItemState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    matchedPatches: List<String> = emptyList(),
 ) {
     val context = LocalContext.current
     val icon = if (app.isInstalled) {
@@ -90,7 +91,7 @@ fun AppCard(
                 .padding(horizontal = 16.dp, vertical = 5.dp),
             onClick = onClick,
         ) {
-            AppCardDetails(app = app, icon = icon)
+            AppCardDetails(app = app, icon = icon, matchedPatches = matchedPatches)
         }
     } else {
         Card(
@@ -102,13 +103,17 @@ fun AppCard(
             shape = nexFusionCardShape(),
             border = nexFusionCardBorder(),
         ) {
-            AppCardDetails(app = app, icon = icon)
+            AppCardDetails(app = app, icon = icon, matchedPatches = matchedPatches)
         }
     }
 }
 
 @Composable
-private fun AppCardDetails(app: AppItemState, icon: ImageBitmap?) {
+private fun AppCardDetails(
+    app: AppItemState,
+    icon: ImageBitmap?,
+    matchedPatches: List<String> = emptyList(),
+) {
     Column(modifier = Modifier.padding(16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -238,6 +243,59 @@ private fun AppCardDetails(app: AppItemState, icon: ImageBitmap?) {
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
+        }
+
+        val isUpdatedPastRecommended = app.isInstalled &&
+            !app.isExcluded &&
+            app.recommendedVersion != null &&
+            app.installedVersionName != null &&
+            VersionComparator.compare(app.installedVersionName, app.recommendedVersion) > 0
+
+        if (isUpdatedPastRecommended) {
+            val isDark = isSystemInDarkTheme()
+            val warnColor = if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = warnColor,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = stringResource(R.string.app_updated_warning, app.recommendedVersion!!),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = warnColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (matchedPatches.isNotEmpty()) {
+            val preview = if (matchedPatches.size > 2) {
+                stringResource(
+                    R.string.matched_patches_more,
+                    matchedPatches.take(2).joinToString(", "),
+                    matchedPatches.size - 2,
+                )
+            } else {
+                stringResource(
+                    R.string.matched_patches_preview,
+                    matchedPatches.joinToString(", "),
+                )
+            }
+            Text(
+                text = preview,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
     }
 }

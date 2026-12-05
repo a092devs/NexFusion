@@ -14,6 +14,7 @@ import io.github.a092devs.nexfusion.AppPatchInfo
 import io.github.a092devs.nexfusion.Patch
 import io.github.a092devs.nexfusion.activity.SettingApplication
 import io.github.a092devs.nexfusion.core.AppLocale
+import io.github.a092devs.nexfusion.core.BundleManifest
 import io.github.a092devs.nexfusion.core.BundleRegistry
 import io.github.a092devs.nexfusion.core.CacheManager
 import io.github.a092devs.nexfusion.core.InstalledBundle
@@ -61,6 +62,12 @@ data class SourceDownloadProgress(
     val bytesDownloaded: Long,
     val totalBytes: Long,
     val isInstalling: Boolean = false,
+)
+
+data class PatchSearchEntry(
+    val rawName: String,
+    val localizedName: String,
+    val localizedDescription: String,
 )
 
 data class PendingBundleImport(
@@ -113,6 +120,8 @@ data class ManagerState(
     /** Packages explicitly excluded/ignored from patching by the user. */
     val ignoredPackages: Set<String> = emptySet(),
     val searchQuery: String = "",
+    /** Lightweight index of enabled bundle patches per package name for global Home search. */
+    val patchSearchIndex: Map<String, List<PatchSearchEntry>> = emptyMap(),
     /** Bundle waiting for user confirmation after opening a .nxb file externally. */
     val pendingImport: PendingBundleImport? = null,
 ) {
@@ -361,7 +370,34 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                     floatingBarTranslucent = settings.miuixFloatingBarTranslucent,
                 )
             }
+
+            viewModelScope.launch(Dispatchers.IO) {
+                val index = buildPatchSearchIndex(bundles)
+                _state.update { it.copy(patchSearchIndex = index) }
+            }
         }
+    }
+
+    private fun buildPatchSearchIndex(bundles: List<InstalledBundle>): Map<String, List<PatchSearchEntry>> {
+        val mgr = manager
+        val index = mutableMapOf<String, MutableList<PatchSearchEntry>>()
+        for (bundle in bundles) {
+            if (!bundle.enabled) continue
+            val apps = runCatching { mgr.patches(bundle) }.getOrNull() ?: continue
+            val bundleRes = BundleManifest.loadResources(
+                context,
+                File(context.filesDir, "bundles/${bundle.fileName}"),
+            )
+            for (appInfo in apps) {
+                val list = index.getOrPut(appInfo.packageName) { mutableListOf() }
+                for (patch in appInfo.patches) {
+                    if (patch.name.isEmpty() || patch.name.startsWith("<")) continue
+                    val (locName, locDesc) = BundleManifest.resolvePatchStrings(bundleRes, patch.name, patch.description)
+                    list.add(PatchSearchEntry(patch.name, locName, locDesc))
+                }
+            }
+        }
+        return index
     }
 
     /** Checks NexFusion and all enabled sources for updates independently. */

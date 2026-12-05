@@ -18,6 +18,7 @@ internal data class ChangelogBlock(
     val text: String,
     val header: Boolean = false,
     val bullet: Boolean = false,
+    val divider: Boolean = false,
     val level: Int = 0,
 )
 
@@ -164,6 +165,7 @@ internal fun changelogBlocks(notes: String): List<ChangelogBlock> {
         val level = indent.coerceIn(0, 3)
         when {
             trimmed.isEmpty() -> blocks += ChangelogBlock("")
+            isHorizontalRule(trimmed) -> blocks += ChangelogBlock("", divider = true)
             trimmed.startsWith("### ") || trimmed.startsWith("## ") || trimmed.startsWith("# ") -> {
                 val headerText = trimmed.removePrefix("### ").removePrefix("## ").removePrefix("# ")
                 blocks += ChangelogBlock(headerText, header = true)
@@ -172,7 +174,7 @@ internal fun changelogBlocks(notes: String): List<ChangelogBlock> {
                 blocks += ChangelogBlock(trimmed.substring(2).trim(), bullet = true, level = level)
             else -> {
                 val previous = blocks.lastOrNull()
-                if (previous != null && !previous.header && previous.text.isNotEmpty()) {
+                if (previous != null && !previous.header && !previous.divider && previous.text.isNotEmpty()) {
                     blocks[blocks.lastIndex] = previous.copy(text = "${previous.text} $trimmed")
                 } else {
                     blocks += ChangelogBlock(trimmed, level = level)
@@ -181,6 +183,15 @@ internal fun changelogBlocks(notes: String): List<ChangelogBlock> {
         }
     }
     return blocks
+}
+
+private fun isHorizontalRule(trimmed: String): Boolean {
+    val compact = trimmed.replace(" ", "")
+    return compact.length >= 3 && (
+        compact.all { it == '-' } ||
+            compact.all { it == '*' } ||
+            compact.all { it == '_' }
+        )
 }
 
 /**

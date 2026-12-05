@@ -12,6 +12,7 @@ import io.github.a092devs.nexfusion.Patch
 import io.github.a092devs.nexfusion.PatchBundle
 import io.github.a092devs.nexfusion.PatchExecutor
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 import io.github.a092devs.nexfusion.core.compatibility.VersionComparator
 
@@ -145,9 +146,12 @@ class BundleManifest(
         }
 
         private val slugRegex = Regex("[^a-z0-9]+")
+        private val resourceCache = ConcurrentHashMap<String, BundleResources>()
 
         fun loadResources(context: Context, apk: File): BundleResources? = runCatching {
             if (!apk.exists() || apk.length() == 0L) return null
+            val cacheKey = "${apk.absolutePath}:${apk.lastModified()}:${apk.length()}"
+            resourceCache[cacheKey]?.let { return it }
             val pm = context.packageManager
             @Suppress("DEPRECATION")
             val info = pm.getPackageArchiveInfo(apk.path, 0) ?: return null
@@ -166,7 +170,7 @@ class BundleManifest(
             } else {
                 info.packageName
             }
-            BundleResources(localizedRes, resPkg)
+            BundleResources(localizedRes, resPkg).also { resourceCache[cacheKey] = it }
         }.getOrNull()
 
         fun resolvePatchStrings(

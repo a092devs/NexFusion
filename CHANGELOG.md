@@ -5,6 +5,17 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.17
+
+- **Global Patch Search:**
+  * Search on Home now matches patch names and descriptions across all enabled bundles, with matching patch previews shown on app cards.
+- **App Update Warnings & Empty States:**
+  * Added an update warning on app cards when an installed app is newer than the tested version.
+  * Added clear empty and no-match states on the app patches screen.
+- **Performance & UI Polish:**
+  * Cached loaded bundle string resources across screen visits.
+  * Fixed vertical alignment between the toggle and delete icon on source cards across Material 3 and Miuix, rendered markdown horizontal rules cleanly in the in-app changelog, and updated English/Chinese strings.
+
 ## 5.1.16
 
 - **Root Force Stop:**

@@ -521,11 +521,24 @@ fun HomeContent(
                     }
                 }
 
+                val q = state.searchQuery.trim().lowercase()
+                val matchedPatchesFor: (String) -> List<String> = { pkg ->
+                    if (q.isEmpty()) emptyList()
+                    else state.patchSearchIndex[pkg].orEmpty()
+                        .filter { entry ->
+                            entry.rawName.lowercase().contains(q) ||
+                                entry.localizedName.lowercase().contains(q) ||
+                                entry.localizedDescription.lowercase().contains(q)
+                        }
+                        .map { it.localizedName }
+                        .distinct()
+                }
                 val matchesQuery: (AppItemState) -> Boolean = { item ->
-                    if (state.searchQuery.isBlank()) true
+                    if (q.isEmpty()) true
                     else {
-                        val q = state.searchQuery.trim().lowercase()
-                        item.appName.lowercase().contains(q) || item.packageName.lowercase().contains(q)
+                        item.appName.lowercase().contains(q) ||
+                            item.packageName.lowercase().contains(q) ||
+                            matchedPatchesFor(item.packageName).isNotEmpty()
                     }
                 }
 
@@ -558,7 +571,11 @@ fun HomeContent(
                             SectionTitle(stringResource(R.string.excluded_apps_count, excludedApps.size))
                         }
                         items(excludedApps, key = { it.packageName }) { app ->
-                            AppCard(app = app, onClick = { onOpenApp(app.packageName) })
+                            AppCard(
+                                app = app,
+                                matchedPatches = matchedPatchesFor(app.packageName),
+                                onClick = { onOpenApp(app.packageName) },
+                            )
                         }
                     }
                 } else {
@@ -567,7 +584,11 @@ fun HomeContent(
                             SectionTitle(stringResource(R.string.category_installed_apps))
                         }
                         items(filteredApps, key = { it.packageName }) { app ->
-                            AppCard(app = app, onClick = { onOpenApp(app.packageName) })
+                            AppCard(
+                                app = app,
+                                matchedPatches = matchedPatchesFor(app.packageName),
+                                onClick = { onOpenApp(app.packageName) },
+                            )
                         }
                     }
 
@@ -576,7 +597,11 @@ fun HomeContent(
                             SectionTitle(stringResource(R.string.category_supported_apps))
                         }
                         items(supportedApps, key = { it.packageName }) { app ->
-                            AppCard(app = app, onClick = { onOpenApp(app.packageName) })
+                            AppCard(
+                                app = app,
+                                matchedPatches = matchedPatchesFor(app.packageName),
+                                onClick = { onOpenApp(app.packageName) },
+                            )
                         }
                     }
 
@@ -585,7 +610,11 @@ fun HomeContent(
                             SectionTitle(stringResource(R.string.excluded_apps_count, excludedApps.size))
                         }
                         items(excludedApps, key = { "excluded_" + it.packageName }) { app ->
-                            AppCard(app = app, onClick = { onOpenApp(app.packageName) })
+                            AppCard(
+                                app = app,
+                                matchedPatches = matchedPatchesFor(app.packageName),
+                                onClick = { onOpenApp(app.packageName) },
+                            )
                         }
                     }
                 }

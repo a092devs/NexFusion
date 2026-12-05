@@ -466,7 +466,7 @@ private fun SourceCard(
             .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     FlowRow(
                         verticalArrangement = Arrangement.Center,
@@ -500,13 +500,18 @@ private fun SourceCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                ThemedSwitch(
-                    checked = source.enabled,
-                    onCheckedChange = onEnabledChange,
-                    modifier = Modifier.padding(start = 8.dp, end = 4.dp),
-                )
-                ThemedIconButton(onClick = onRemove) {
-                    Icon(icons.delete, contentDescription = stringResource(R.string.action_remove))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(start = 8.dp),
+                ) {
+                    ThemedSwitch(
+                        checked = source.enabled,
+                        onCheckedChange = onEnabledChange,
+                    )
+                    ThemedIconButton(onClick = onRemove) {
+                        Icon(icons.delete, contentDescription = stringResource(R.string.action_remove))
+                    }
                 }
             }
 

@@ -150,7 +150,7 @@
     <string name="status_not_installed">Not Installed</string>
     <string name="category_installed_apps">Installed Applications</string>
     <string name="category_supported_apps">Supported Applications</string>
-    <string name="search_apps_hint">Search applications or packages…</string>
+    <string name="search_apps_hint">Search apps, packages, or patches…</string>
     <string name="filter_all">All</string>
     <string name="filter_updates">Updates</string>
     <string name="filter_scope">Scope Issues</string>
@@ -286,4 +286,11 @@
     <string name="badge_dual_app_count">Dual ×%d</string>
     <string name="stale_scope_dialog_title">Remove Unsupported Apps from Scope</string>
     <string name="stale_scope_dialog_message">These apps are no longer supported or have been excluded, and could not be removed from LSPosed scope automatically. Please uncheck them manually in LSPosed:\n\n%s</string>
+    <string name="app_updated_warning">Updated past tested v%s — patches may break</string>
+    <string name="matched_patches_preview">Matches: %s</string>
+    <string name="matched_patches_more">Matches: %1$s +%2$d more</string>
+    <string name="no_patches_for_app_title">No patches available</string>
+    <string name="no_patches_for_app_text">The active patch bundle does not declare any patches for this app yet.</string>
+    <string name="no_matching_patches_title">No matching patches</string>
+    <string name="no_matching_patches_text">Try a different search query to view available patches.</string>
 </resources>

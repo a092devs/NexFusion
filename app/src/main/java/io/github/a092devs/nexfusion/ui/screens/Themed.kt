@@ -1010,6 +1010,15 @@ fun ChangelogText(
         val blocks = remember(notes) { changelogBlocks(notes) }
         for (block in blocks) {
             when {
+                block.divider -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                            .height(1.dp)
+                            .background(subtextColor.copy(alpha = 0.22f)),
+                    )
+                }
                 block.text.isEmpty() -> {
                     Spacer(Modifier.height(6.dp))
                 }

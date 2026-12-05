@@ -464,6 +464,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                     }
 
                     // Patch Groups
+                    var totalVisiblePatches = 0
                     for (group in groups) {
                         val bundleRes = bundleResCache.getOrPut(group.bundle.id) {
                             BundleManifest.loadResources(
@@ -500,6 +501,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                             }
                         }
 
+                        totalVisiblePatches += filteredPatches.size
                         if (filteredPatches.isNotEmpty()) {
                             item(key = group.bundle.id) {
                                 val title = if (group.sourceName != null) {
@@ -572,6 +574,21 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                         modifier = if (isExcluded) Modifier else Modifier.clickable { toggle(!checked) },
                                     )
                                 }
+                            }
+                        }
+                    }
+                    if (totalVisiblePatches == 0) {
+                        item(key = "empty_patches_state") {
+                            if (groups.isEmpty() || groups.all { it.patches.isEmpty() }) {
+                                ActionCard(
+                                    title = stringResource(R.string.no_patches_for_app_title),
+                                    text = stringResource(R.string.no_patches_for_app_text),
+                                )
+                            } else {
+                                ActionCard(
+                                    title = stringResource(R.string.no_matching_patches_title),
+                                    text = stringResource(R.string.no_matching_patches_text),
+                                )
                             }
                         }
                     }
