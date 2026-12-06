@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.19
+
+- Improved startup hook timing so supported apps load reliably before startup services run.
+- Added Pinterest (`com.pinterest`) to supported applications documentation.
+
 ## 5.1.18
 
 - Fixed lag and freezing when closing or swiping home on Android 17.

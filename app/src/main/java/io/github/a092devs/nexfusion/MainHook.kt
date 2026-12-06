@@ -248,17 +248,57 @@ fun inContext(lpparam: PackageReadyParam, f: (Application) -> Unit) {
     val appClassName = lpparam.applicationInfo.className ?: Application::class.java.name
     val appClazz = runCatching { Class.forName(appClassName, false, lpparam.classLoader) }
         .getOrElse { Application::class.java }
-    val onCreateMethod = runCatching { appClazz.getDeclaredMethod("onCreate") }
-        .getOrElse {
-            runCatching { appClazz.getMethod("onCreate") }
-                .getOrElse { Application::class.java.getMethod("onCreate") }
+    // Hook attachBaseContext so patches run before ContentProvider.onCreate() and Application.onCreate().
+    val attachMethod = runCatching {
+        var cls: Class<*>? = appClazz
+        var found: java.lang.reflect.Method? = null
+        while (cls != null && cls != Any::class.java) {
+            found = runCatching {
+                cls.getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
+            }.getOrNull()
+            if (found != null) break
+            cls = cls.superclass
         }
-    xposed.hook(onCreateMethod).intercept { chain ->
-        runCatching {
-            f(chain.thisObject as Application)
-        }.onFailure {
-            PatcherLog.info(it) { "NexFusion: inContext hook failed for ${lpparam.packageName}" }
+        found ?: android.content.ContextWrapper::class.java.getDeclaredMethod(
+            "attachBaseContext",
+            android.content.Context::class.java,
+        )
+    }.getOrNull()
+    if (attachMethod != null) {
+        val getAppCtxMethod = runCatching {
+            android.content.ContextWrapper::class.java.getMethod("getApplicationContext")
+        }.getOrNull()
+        xposed.hook(attachMethod).intercept { chain ->
+            val result = chain.proceed()
+            val app = chain.thisObject as? Application
+            if (app != null) {
+                val guard = getAppCtxMethod?.let { m ->
+                    runCatching {
+                        xposed.hook(m).intercept { ctxChain ->
+                            ctxChain.proceed() ?: if (ctxChain.thisObject === app) app else null
+                        }
+                    }.getOrNull()
+                }
+                try {
+                    runCatching { f(app) }.onFailure {
+                        PatcherLog.info(it) { "NexFusion: inContext hook failed for ${lpparam.packageName}" }
+                    }
+                } finally {
+                    runCatching { guard?.unhook() }
+                }
+            }
+            result
         }
-        chain.proceed()
+    } else {
+        val onCreateMethod = runCatching { appClazz.getDeclaredMethod("onCreate") }
+            .getOrElse { Application::class.java.getMethod("onCreate") }
+        xposed.hook(onCreateMethod).intercept { chain ->
+            runCatching {
+                f(chain.thisObject as Application)
+            }.onFailure {
+                PatcherLog.info(it) { "NexFusion: inContext hook failed for ${lpparam.packageName}" }
+            }
+            chain.proceed()
+        }
     }
 }
