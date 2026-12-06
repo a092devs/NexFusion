@@ -105,6 +105,12 @@
     <string name="hide_icon_summary">Open NexFusion from LSPosed instead</string>
     <string name="hide_uninstalled_apps_title">Hide uninstalled applications</string>
     <string name="hide_uninstalled_apps_summary">Only display applications installed on this device on the Home screen</string>
+    <string name="verbose_logging_title">Debug logs</string>
+    <string name="verbose_logging_summary">Record detailed hook and DexKit traces</string>
+    <string name="export_logs_title">Export logs</string>
+    <string name="export_logs_summary">Save logs and diagnostics to a file</string>
+    <string name="export_logs_success">Logs exported</string>
+    <string name="export_logs_failed">Export failed: %s</string>
     <string name="action_hide_uninstalled">Hide uninstalled apps</string>
     <string name="action_show_all_apps">Show all supported apps</string>
     <string name="bundle_warning_app_update_title">App update recommended</string>

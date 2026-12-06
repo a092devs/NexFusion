@@ -99,6 +99,12 @@
     <string name="hide_icon_summary">改为从 LSPosed 打开 NexFusion</string>
     <string name="hide_uninstalled_apps_title">隐藏未安装的应用</string>
     <string name="hide_uninstalled_apps_summary">在首页仅显示此设备上已安装的应用</string>
+    <string name="verbose_logging_title">调试日志</string>
+    <string name="verbose_logging_summary">记录详细的 Hook 与 DexKit 追踪信息</string>
+    <string name="export_logs_title">导出日志</string>
+    <string name="export_logs_summary">将日志与诊断信息保存为文件</string>
+    <string name="export_logs_success">日志已导出</string>
+    <string name="export_logs_failed">导出失败：%s</string>
     <string name="action_hide_uninstalled">隐藏未安装的应用</string>
     <string name="action_show_all_apps">显示所有受支持的应用</string>
     <string name="bundle_warning_app_update_title">建议更新应用</string>

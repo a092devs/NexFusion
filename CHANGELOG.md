@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.20
+
+- Added **Debug logs** toggle in Settings to capture detailed hook and DexKit traces when troubleshooting.
+- Added **Export logs** in Settings to save device info, bundle versions, `logcat`, and LSPosed module logs into a single text file.
+- Added startup summaries, missing-fingerprint warnings, and crash logs to make issue reports easier to debug.
+
 ## 5.1.19
 
 - Improved startup hook timing so supported apps load reliably before startup services run.

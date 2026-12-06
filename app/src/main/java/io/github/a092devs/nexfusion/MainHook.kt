@@ -95,7 +95,10 @@ class MainHook : XposedModule() {
                     return id
                 }
             }
-            PatcherLog.verbose = BuildConfig.DEBUG
+            val verbosePref = remotePrefs?.let {
+                runCatching { it.getBoolean(PrefKeys.VERBOSE_LOGGING, false) }.getOrDefault(false)
+            } ?: false
+            PatcherLog.verbose = BuildConfig.DEBUG || verbosePref
 
             val session = PatchSession(app, param, this, BuildConfig.COMMIT_HASH, BuildConfig.DEBUG)
             val loaded = matchingBundles.mapNotNull { bundle ->
@@ -281,7 +284,7 @@ fun inContext(lpparam: PackageReadyParam, f: (Application) -> Unit) {
                 }
                 try {
                     runCatching { f(app) }.onFailure {
-                        PatcherLog.info(it) { "NexFusion: inContext hook failed for ${lpparam.packageName}" }
+                        PatcherLog.warn(it) { "NexFusion: inContext hook failed for ${lpparam.packageName}" }
                     }
                 } finally {
                     runCatching { guard?.unhook() }
@@ -296,7 +299,7 @@ fun inContext(lpparam: PackageReadyParam, f: (Application) -> Unit) {
             runCatching {
                 f(chain.thisObject as Application)
             }.onFailure {
-                PatcherLog.info(it) { "NexFusion: inContext hook failed for ${lpparam.packageName}" }
+                PatcherLog.warn(it) { "NexFusion: inContext hook failed for ${lpparam.packageName}" }
             }
             chain.proceed()
         }

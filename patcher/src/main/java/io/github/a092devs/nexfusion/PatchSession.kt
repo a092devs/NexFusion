@@ -112,6 +112,31 @@ open class PatchSession(
         XposedBridge.init(xposed)
         System.loadLibrary("dexkit")
         DexKitCacheBridge.init(cache)
+        installCrashBreadcrumbHandler()
+    }
+
+    private fun installCrashBreadcrumbHandler() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        if (previous is NexFusionCrashHandler) return
+        Thread.setDefaultUncaughtExceptionHandler(
+            NexFusionCrashHandler(previous, lpparam.packageName, sessionAppliedPatches)
+        )
+    }
+
+    private class NexFusionCrashHandler(
+        private val previous: Thread.UncaughtExceptionHandler?,
+        private val packageName: String,
+        private val appliedPatches: Set<String>,
+    ) : Thread.UncaughtExceptionHandler {
+        override fun uncaughtException(t: Thread, e: Throwable) {
+            runCatching {
+                val summary = if (appliedPatches.isEmpty()) "none" else appliedPatches.joinToString()
+                PatcherLog.error(e) {
+                    "[Crash] pkg=$packageName thread=${t.name} appliedPatches=[$summary]"
+                }
+            }
+            previous?.uncaughtException(t, e)
+        }
     }
 
     fun apply(bundle: BundleInfo, patches: Array<Patch>) {
@@ -159,6 +184,11 @@ open class PatchSession(
             if (debug) {
                 XposedBridge.log("${lpparam.packageName} version: $appVersion: patches applied successfully")
             }
+        }
+        PatcherLog.state {
+            "[Process] pkg=${lpparam.packageName} ver=${appVersion ?: "unknown"} " +
+                "sdk=${Build.VERSION.SDK_INT} fw=${xposed.frameworkName} ${xposed.frameworkVersion} " +
+                "applied=${sessionAppliedPatches.size} failed=${failedPatches.size}"
         }
         cache.saveCache()
     }

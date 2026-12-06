@@ -86,6 +86,18 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
         val date = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
         "nexfusion-patches-backup-$date.json"
     }
+    val defaultLogsFilename = remember {
+        val date = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+        "nexfusion-diagnostics-$date.txt"
+    }
+
+    val exportLogsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportDiagnosticsAndLogs(uri)
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -268,6 +280,17 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                             summary = stringResource(R.string.hide_uninstalled_apps_summary),
                             checked = state.hideUninstalledApps,
                             onCheckedChange = { viewModel.setHideUninstalledApps(it) },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.verbose_logging_title),
+                            summary = stringResource(R.string.verbose_logging_summary),
+                            checked = state.verboseLogging,
+                            onCheckedChange = { viewModel.setVerboseLogging(it) },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.export_logs_title),
+                            summary = stringResource(R.string.export_logs_summary),
+                            onClick = { exportLogsLauncher.launch(defaultLogsFilename) },
                         )
                         ArrowPreference(
                             title = stringResource(R.string.action_clear_cache),
@@ -474,6 +497,22 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                         supportingContent = { Text(stringResource(R.string.hide_uninstalled_apps_summary)) },
                         trailingContent = { Switch(state.hideUninstalledApps, { viewModel.setHideUninstalledApps(it) }) },
                         colors = transparent,
+                    )
+                }
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.verbose_logging_title)) },
+                        supportingContent = { Text(stringResource(R.string.verbose_logging_summary)) },
+                        trailingContent = { Switch(state.verboseLogging, { viewModel.setVerboseLogging(it) }) },
+                        colors = transparent,
+                    )
+                }
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.export_logs_title)) },
+                        supportingContent = { Text(stringResource(R.string.export_logs_summary)) },
+                        colors = transparent,
+                        modifier = Modifier.clickable { exportLogsLauncher.launch(defaultLogsFilename) },
                     )
                 }
                 item {

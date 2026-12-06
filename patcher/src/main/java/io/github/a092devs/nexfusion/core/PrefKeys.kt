@@ -11,6 +11,9 @@ object PrefKeys {
     /** Remote preferences key for ignored/excluded packages. */
     const val IGNORED_PACKAGES = "ignored_packages"
 
+    /** Remote preferences key for verbose diagnostic logging in hooked processes. */
+    const val VERBOSE_LOGGING = "verbose_logging"
+
     /** Per-app remote preferences key for a patch's enabled state.
      *  Format: bundleId/patchName */
     fun patchEnabled(bundleId: String, patchName: String) = "$bundleId/$patchName"

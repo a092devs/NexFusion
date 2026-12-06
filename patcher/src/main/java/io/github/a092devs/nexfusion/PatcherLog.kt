@@ -28,7 +28,26 @@ object PatcherLog {
     }
 
     fun info(throwable: Throwable? = null, message: () -> String) {
-        if (verbose) Log.i(TAG, message(), throwable)
+        if (!verbose) return
+        val text = message()
+        Log.i(TAG, text, throwable)
+        runCatching {
+            XposedBridge.log("$TAG [INFO]: $text")
+            if (throwable != null) XposedBridge.log(throwable)
+        }
+    }
+
+    /**
+     * Non-fatal warnings (e.g. missing hook targets or skipped fallbacks) that are always
+     * emitted in release builds to both logcat and Xposed/LSPosed module logs.
+     */
+    fun warn(throwable: Throwable? = null, message: () -> String) {
+        val text = message()
+        Log.w(TAG, text, throwable)
+        runCatching {
+            XposedBridge.log("$TAG [WARN]: $text")
+            if (throwable != null) XposedBridge.log(throwable)
+        }
     }
 
     /**

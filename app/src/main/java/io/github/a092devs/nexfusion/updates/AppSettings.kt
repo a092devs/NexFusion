@@ -100,6 +100,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean("hide_uninstalled_apps", false)
         set(value) = prefs.edit().putBoolean("hide_uninstalled_apps", value).apply()
 
+    /** Whether verbose hook/DexKit diagnostic logging is enabled in release builds. */
+    var verboseLogging: Boolean
+        get() = prefs.getBoolean("verbose_logging", false)
+        set(value) = prefs.edit().putBoolean("verbose_logging", value).apply()
+
     /** Selected sort order for patches on AppPatchesScreen. */
     var patchSortOrder: String
         get() = prefs.getString("patch_sort_order", "NAME_ASC") ?: "NAME_ASC"

@@ -318,7 +318,7 @@ open class PatchExecutor(
                     PatcherLog.info { "$key Matches: ${it.joinToString { serializer(it) }}" }
                 }
             } catch (e: Exception) {
-                PatcherLog.info(e) { "Fingerprint $key Not Found" }
+                PatcherLog.warn(e) { "Fingerprint $key Not Found" }
                 emptyList()
             }
         }

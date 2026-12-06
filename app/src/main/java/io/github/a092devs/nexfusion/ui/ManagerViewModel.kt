@@ -12,8 +12,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.libxposed.service.XposedService
 import io.github.a092devs.nexfusion.AppPatchInfo
 import io.github.a092devs.nexfusion.Patch
+import io.github.a092devs.nexfusion.PatcherLog
 import io.github.a092devs.nexfusion.activity.SettingApplication
 import io.github.a092devs.nexfusion.core.AppLocale
+import io.github.a092devs.nexfusion.core.BuildConfig
 import io.github.a092devs.nexfusion.core.BundleManifest
 import io.github.a092devs.nexfusion.core.BundleRegistry
 import io.github.a092devs.nexfusion.core.CacheManager
@@ -117,6 +119,7 @@ data class ManagerState(
     val floatingBarTranslucent: Boolean = AppPreferenceNames.DEFAULT_FLOATING_BAR_TRANSLUCENT,
     /** Whether to hide uninstalled applications from the Home screen. */
     val hideUninstalledApps: Boolean = false,
+    val verboseLogging: Boolean = false,
     /** Packages explicitly excluded/ignored from patching by the user. */
     val ignoredPackages: Set<String> = emptySet(),
     val searchQuery: String = "",
@@ -179,6 +182,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             floatingNavigation = settings.miuixFloatingNavigation,
             floatingBarTranslucent = settings.miuixFloatingBarTranslucent,
             hideUninstalledApps = settings.hideUninstalledApps,
+            verboseLogging = settings.verboseLogging,
             releases = loadInitialReleases(),
         )
     )
@@ -314,6 +318,94 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         settings.hideUninstalledApps = hide
         _state.update { it.copy(hideUninstalledApps = hide) }
     }
+
+    fun setVerboseLogging(enabled: Boolean) {
+        settings.verboseLogging = enabled
+        PatcherLog.verbose = BuildConfig.DEBUG || enabled
+        _state.update { it.copy(verboseLogging = enabled) }
+        val service = _state.value.service ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val prefs = service.getRemotePreferences(PrefKeys.BUNDLES_GROUP)
+                if (!prefs.edit().putBoolean(PrefKeys.VERBOSE_LOGGING, enabled).commit()) {
+                    prefs.edit().putBoolean(PrefKeys.VERBOSE_LOGGING, enabled).apply()
+                }
+            }
+        }
+    }
+
+    fun exportDiagnosticsAndLogs(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val current = _state.value
+                val sb = StringBuilder()
+                sb.appendLine("=== NexFusion Diagnostics ===")
+                sb.appendLine("App: ${BuildConfig.VERSION_NAME} (${BuildConfig.COMMIT_HASH} ${BuildConfig.BUILD_TYPE})")
+                sb.appendLine("Framework: ${current.framework ?: "Unavailable"}")
+                sb.appendLine("Verbose logging: ${current.verboseLogging}")
+                sb.appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE})")
+                sb.appendLine("OS: Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
+                sb.appendLine("Build: ${android.os.Build.DISPLAY}")
+                sb.appendLine("ABIs: ${android.os.Build.SUPPORTED_ABIS.joinToString()}")
+                sb.appendLine()
+                sb.appendLine("=== Bundles (${current.bundles.size}) ===")
+                current.bundles.forEach { b ->
+                    sb.appendLine("- ${b.name} (${b.id}) v${b.version} enabled=${b.enabled} packages=${b.apps.size}")
+                }
+                sb.appendLine()
+                sb.appendLine("=== Logs ===")
+                sb.appendLine(collectLogcatLines())
+
+                val out = context.contentResolver.openOutputStream(uri)
+                    ?: throw java.io.IOException("Cannot open output stream for $uri")
+                out.bufferedWriter(Charsets.UTF_8).use { it.write(sb.toString()) }
+            }.onSuccess {
+                message(R.string.export_logs_success)
+            }.onFailure { err ->
+                message(R.string.export_logs_failed, err.message ?: err.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun collectLogcatLines(): String {
+        val sections = mutableListOf<String>()
+
+        val lspdLog = runShellCommand(
+            arrayOf(
+                "su",
+                "-c",
+                "ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -n 1 | xargs -r tail -n 1000",
+            ),
+        )
+        if (!lspdLog.isNullOrBlank()) {
+            sections += "--- LSPosed Module Log ---\n$lspdLog"
+        }
+
+        val logcatCommands = listOf(
+            arrayOf("su", "-c", "logcat -d -v time -t 1500 -s NexFusion:V Xposed:V LSPosed-Bridge:V AndroidRuntime:E"),
+            arrayOf("logcat", "-d", "-v", "time", "-t", "1500", "-s", "NexFusion:V", "Xposed:V", "LSPosed-Bridge:V", "AndroidRuntime:E"),
+        )
+        for (cmd in logcatCommands) {
+            val out = runShellCommand(cmd)
+            if (!out.isNullOrBlank() && out.lines().size > 1) {
+                sections += "--- Logcat ---\n$out"
+                break
+            }
+        }
+
+        return if (sections.isNotEmpty()) {
+            sections.joinToString("\n\n")
+        } else {
+            "(No NexFusion or LSPosed log lines found)"
+        }
+    }
+
+    private fun runShellCommand(cmd: Array<String>): String? = runCatching {
+        val proc = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+        val text = proc.inputStream.bufferedReader().use { it.readText() }.trim()
+        val code = proc.waitFor()
+        if (code == 0 && text.isNotBlank()) text else null
+    }.getOrNull()
 
     /** Re-reads bundles, sources, scope, and reconstructs the app catalog. */
     fun refresh() {
