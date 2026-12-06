@@ -5,6 +5,10 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.21
+
+- Switched bundle loading from deprecated `DexClassLoader` to `PathClassLoader` to help reduce Play Protect false-positive triggers without affecting bundle loading or in-app updates.
+
 ## 5.1.20
 
 - Added **Debug logs** toggle in Settings to capture detailed hook and DexKit traces when troubleshooting.

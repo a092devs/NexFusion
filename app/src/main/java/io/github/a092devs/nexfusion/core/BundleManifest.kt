@@ -2,7 +2,7 @@ package io.github.a092devs.nexfusion.core
 
 import android.content.Context
 import android.content.pm.PackageInfo
-import dalvik.system.DexClassLoader
+import dalvik.system.PathClassLoader
 import android.content.pm.PackageManager
 import android.os.Build
 import io.github.a092devs.nexfusion.AppPatchInfo
@@ -259,8 +259,7 @@ object BundleClassLoader {
         apk.setReadOnly()
         prependedDex?.setReadOnly()
         val path = listOfNotNull(prependedDex, apk).joinToString(File.pathSeparator) { it.path }
-        val loader = runCatching { DexClassLoader(path, null, null, parent) }
-            .getOrElse { dalvik.system.PathClassLoader(path, parent) }
+        val loader = PathClassLoader(path, parent)
         android.util.Log.d("NexFusionDebug", "BundleClassLoader.load: apk=$apk entryClass=$entryClass prependedDex=$prependedDex")
         var fallbackApps: List<AppPatchInfo>? = null
         val targetClass = if (prependedDex != null && entryClass.startsWith("io.github.nexfusion.")) {
