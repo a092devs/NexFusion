@@ -181,7 +181,7 @@ The official companion patch repositories are maintained at:
 |---|---|---|
 | **Google Photos** | `com.google.android.apps.photos` | Device spoofing for unlimited original-quality Google Photos cloud storage backups; DCIM folder backup control. |
 | **Google Maps** | `com.google.android.apps.maps` | Sponsored pin and search ad suppression, high refresh rate unlock (90/120 Hz), telemetry blocking, hide AI clutter, AMOLED black theme. |
-| **Gboard** | `com.google.android.inputmethod.latin` | NexFusion settings, new toolbar menu, key shapes, cursor trackpad, close button on suggestions, grammar check, Bluetooth mic, modern haptics, clipboard enhancements, top toolbar item count, remove translate limit, force incognito mode, disable Phenotype sync, bypass signature check. |
+| **Gboard** | `com.google.android.inputmethod.latin` | AI Writing Tools & Flow mode, Rambler & Advanced Voice Typing, Scan text (Camera OCR), Sign-to-Text, Rounded keycaps & shapes, Google Sans Flex typography, Smart Compose, Grammar & spell checker chips, Quick/Magic/GenAI Emoji, Undo controls, Extended clipboard & screenshot chips, Split keyboard, Quick insert, Cursor trackpad, Keypress haptics, Terminal paste, Incognito controls, Developer options, Backup & Restore. |
 | **Gmail** | `com.google.android.gm` | Suppress sponsored promotional and advertising cards in personal inboxes. |
 | **Google App (Discover)** | `com.google.android.googlequicksearchbox` | Filter sponsored cards, shopping ads, and promotional recommendations in the Discover feed. |
 | **NokoPrint** | `com.nokoprint` | Block ads & trackers, remove extra files & stores, stop background sync, printer-compatible connections, skip welcome screen. |
