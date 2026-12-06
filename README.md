@@ -130,52 +130,66 @@ The official companion patch repositories are maintained at:
   - 🎥 **Video & Audio:** YouTube, YouTube Music, Spotify
   - 💬 **Social Networks:** Reddit
   - 🛠️ **System, Productivity & Utilities:** Google Photos, Gboard, Gmail, Google App (Discover), Google Maps
-- **`NexFusion-Extras`:** Extended runtime patch distribution covering **19 supported application targets** (including Discord, LinkedIn, Pinterest, Crunchyroll, Instagram, Proton VPN, 1.1.1.1, X, Truecaller, Telegram, WhatsApp, Pixiv, Duolingo, Strava, Adobe Lightroom, MiXplorer, TickTick, Solid Explorer, and Yuka).
+- **`NexFusion-Extras`:** Extended runtime patch distribution covering **19 supported application targets**:
+  - 🎥 **Video, Streaming & Media:** Prime Video, JioHotstar, CapCut, Crunchyroll
+  - 📄 **Productivity, Reading & Utilities:** NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1
+  - 💬 **Social & Communication:** Instagram, X (Twitter), LinkedIn, Pinterest, Discord, Truecaller, Telegram (+ 20 client variants), WhatsApp
 
 ---
 
 ## 📱 Supported Applications Matrix
 
 <details>
-<summary><b>🎥 Video, Audio & Streaming (4 Targets)</b> — <i>YouTube, YouTube Music, Crunchyroll, Spotify</i></summary>
+<summary><b>🎥 Video, Audio & Streaming (7 Targets)</b> — <i>YouTube, YouTube Music, Spotify, Prime Video, JioHotstar, CapCut, Crunchyroll</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
 |---|---|---|
 | **YouTube** | `com.google.android.youtube` | Ad-free playback, SponsorBlock, background audio, DeArrow replacement, custom speed/quality dialogs, swipe volume/brightness, miniplayer, ambient mode, Litho node bypass, channel search fix. |
 | **YouTube Music** | `com.google.android.apps.youtube.music` | Background playback, audio ad removal, exclusive audio stream playback, hide upgrade buttons, suppress promotional banners, SoundProof AI blocker, Playlist tags, offline fullscreen player, mark downloaded songs, third-party lyrics enhancement. |
-| **Crunchyroll** | `com.crunchyroll.crunchyroid` | Native Picture-in-Picture mode with contextual Skip Intro and Skip Credits controls; remove titles from Continue Watching feed. Verified targets: 3.126.0, 3.117.0. |
 | **Spotify** | `com.spotify.music` | Disable ad breaks, mute audio ads, hide ad sections/views/upsells, hide Premium tab, show unavailable tracks, sanitize sharing links, fix third-party launcher widgets. |
+| **Prime Video** | `com.amazon.avod.thirdpartyclient` | Skip ads (legacy player & empty ad plan), disable AI (Alexa+ chat & companion mode), block analytics & tracking (Amazon Minerva), disable auto-updates, hide device identifiers. |
+| **JioHotstar** | `in.startv.hotstar` | Premium unlock, remove ads (live ads, SGAI prefetcher, ad-cue processing), enable screenshots, force HDR10, bypass signature check, enable screen mirroring, disable notification prompt. |
+| **CapCut** | `com.lemon.lvoverseas` | Unlock Premium (VIP/Pro subscription gates), remove watermark, bypass signature check, neutralize Play Billing, block telemetry & trackers. |
+| **Crunchyroll** | `com.crunchyroll.crunchyroid` | Picture-in-Picture, ASS subtitle style & margin override, player gestures, playback speed, auto-skip segments, seek interval, aspect mode persistence, orientation lock, keep screen awake, allow screenshots, skip splash. |
 
 </details>
 
 <details>
-<summary><b>💬 Social Networks (6 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn, Pinterest, Discord</i></summary>
+<summary><b>💬 Social & Communication (9 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn, Pinterest, Discord, Truecaller, Telegram, WhatsApp</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
 |---|---|---|
 | **Instagram** | `com.instagram.android` | Media downloader for feed posts, Reels, Stories, Highlights, and profile pictures; remove sponsored feed posts, Reels, and Story ads; anonymous Story and Live viewing; strip tracking parameters; ghost mode. |
-| **X (Twitter)** | `com.twitter.android` | Promoted post and ad removal; video and GIF media downloader; bypass Compose sensitive media blur interstitials without tap-to-reveal; block forced updates; telemetry blackholing. |
+| **X (Twitter)** | `com.twitter.android` | Promoted post and ad removal; video and GIF media downloader; bypass Compose sensitive media blur interstitials; block forced updates; hide Grok & view count; disable auto-refresh; telemetry blackholing. |
 | **Reddit** | `com.reddit.frontpage` | Feed and comment ad removal; guest browsing mode; sanitize shared URLs; suppress screenshot sharing bottom sheet; unmute Redgifs streams; custom feed sorting. |
 | **LinkedIn** | `com.linkedin.android` | 1-tap media downloader for photos, carousel images, and progressive MP4 videos; sanitize share links; direct URL navigation bypassing `safety/go` redirects; hide suggested posts, promoted jobs, and premium upsells; feed filters; Material You dynamic theme. |
 | **Pinterest** | `com.pinterest` | Download highest-quality images and videos; remove sponsored pins and ad views; sanitize shared and copied links; neutralize advertising ID; disable AppsFlyer tracking; suppress email confirmation modals; hide comments and search history. |
 | **Discord** | `com.discord` | Revenge client mod loader (`revenge.min.js`), JS-to-Native `RevengeBridge` (filesystem, cache, reload), custom themes (`current-theme.json`), custom fonts (`fonts.json`), Android 12+ Material You system colors, repackaged resource package fix, and React Native developer support. |
+| **Truecaller** | `com.truecaller` | Enable Premium, disable ads (banner, interstitial, Ads V2), disable telemetry, disable update prompts, disable call button haptics. |
+| **Telegram** | `org.telegram.messenger` | Local Premium, disable sponsored messages, allow content saving, enable saving stories, hide seen/typing/online status & story views, prevent secret media self-destruct, boost download/upload speed, hide update prompts (supports 20 client variants). |
+| **WhatsApp** | `com.whatsapp` | In-app NexFusion settings, Ghost mode, Freeze last seen, Hide typing & recording, Hide read receipts, Hide played receipts, Hide status view, Hide delivered ticks, Disable view once, Anti-disappearing messages, Block incoming calls, Download view once / status / profile photo, HD media quality, Anti-revoke messages & statuses, Show edited message history, Delete for everyone anytime, Hide forwarded tag, Remove forward limit, Unlimited pinned chats, Translate chat & messages, Hide channels, Anti-ban & bootloader/Play Store spoofer. |
 
 </details>
 
 <details>
-<summary><b>🛠️ System, Productivity & Utilities (7 Targets)</b> — <i>Google Photos, Google Maps, Gboard, Gmail, Google App (Discover), Proton VPN, 1.1.1.1</i></summary>
+<summary><b>🛠️ System, Productivity & Utilities (12 Targets)</b> — <i>Google Photos, Google Maps, Gboard, Gmail, Google App (Discover), NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
 |---|---|---|
 | **Google Photos** | `com.google.android.apps.photos` | Device spoofing for unlimited original-quality Google Photos cloud storage backups; DCIM folder backup control. |
 | **Google Maps** | `com.google.android.apps.maps` | Sponsored pin and search ad suppression, high refresh rate unlock (90/120 Hz), telemetry blocking, hide AI clutter, AMOLED black theme. |
-| **Gboard** | `com.google.android.inputmethod.latin` | Rounded keycaps; Google Sans Flex typography & GM3 Expressive styling; proactive post-correction undo controls; Quick & Magic Emoji (Emojify); expanded AI writing tools; spellchecker chips UI; scan text OCR; spacebar cursor trackpad. |
+| **Gboard** | `com.google.android.inputmethod.latin` | NexFusion settings, new toolbar menu, key shapes, cursor trackpad, close button on suggestions, grammar check, Bluetooth mic, modern haptics, clipboard enhancements, top toolbar item count, remove translate limit, force incognito mode, disable Phenotype sync, bypass signature check. |
 | **Gmail** | `com.google.android.gm` | Suppress sponsored promotional and advertising cards in personal inboxes. |
 | **Google App (Discover)** | `com.google.android.googlequicksearchbox` | Filter sponsored cards, shopping ads, and promotional recommendations in the Discover feed. |
-| **Proton VPN** | `ch.protonvpn.android` | Suppress upgrade banners and nag dialogs; unlock NetShield UI toggles; disable telemetry and background observability workers. |
+| **NokoPrint** | `com.nokoprint` | Block ads & trackers, remove extra files & stores, stop background sync, printer-compatible connections, skip welcome screen. |
+| **WPS Office** | `cn.wps.moffice_eng` | Unlock Premium & VIP, MicroG Auth & Play Services bypass. |
+| **ReadEra** | `org.readera` | Remove Premium toolbar promos and upgrade prompts, background listening (prevents TTS pause). |
+| **Adobe Scan** | `com.adobe.scan.android` | Remove ads and tracking, remove attribution, remove login gates, use system font. |
+| **1DM: Browser & Video Download** | `idm.internet.download.manager` | Remove ads and 1DM+ promotions, rename to IDM+. |
+| **Proton VPN** | `ch.protonvpn.android` | Suppress upgrade banners and nag dialogs; unlock NetShield UI toggles; enable Guest Mode; disable telemetry and background observability workers. |
 | **1.1.1.1** | `com.cloudflare.onedotonedotonedotone` | Spoof WARP+ Unlimited account tier in UI, disable telemetry, and optionally bypass SSL certificate pinning. |
 
 </details>
