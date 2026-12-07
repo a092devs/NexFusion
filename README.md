@@ -219,6 +219,22 @@ cd NexFusion
 ---
 
 
+## 🌐 Translations
+
+Adding a new language to **NexFusion** or its patch bundles is modular and requires no code changes:
+
+### 1. App Translations (`NexFusion`)
+1. Copy [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) to `app/src/main/res/values-<lang>/strings.xml` (for example `values-es/strings.xml`, `values-hi/strings.xml`, or `values-zh-rCN/strings.xml`).
+2. Translate the `<string>` values while keeping all `<string name="...">` keys and format specifiers (`%s`, `%d`, `%1$s`) intact.
+3. Open a Pull Request — Gradle automatically discovers every `values-<lang>/strings.xml` at build time and displays the language by its native name in **Settings**.
+
+### 2. Patch Bundle Translations (`Nexfusion-Patches` & `NexFusion-Extras`)
+Patch names and descriptions are split into per-app XML files under `bundles/<bundle>/src/main/res/values/` (for example `youtube_patch_strings.xml`, `reddit_patch_strings.xml`, `tiktok_patch_strings.xml`, `common_patch_strings.xml`).
+1. Copy the desired `<app>_patch_strings.xml` (and `strings.xml`) into `values-<lang>/`.
+2. Translate the strings and open a Pull Request in the corresponding repository.
+
+---
+
 ## 🔍 Troubleshooting
 
 <details>

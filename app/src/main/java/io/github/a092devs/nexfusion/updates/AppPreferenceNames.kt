@@ -1,5 +1,6 @@
 package io.github.a092devs.nexfusion.updates
 
+import io.github.a092devs.nexfusion.core.BuildConfig
 import java.util.Locale
 
 /**
@@ -28,29 +29,30 @@ object AppPreferenceNames {
     /** The Miuix floating navigation bar translucent liquid blur is disabled by default for optimal performance. */
     const val DEFAULT_FLOATING_BAR_TRANSLUCENT = false
 
-    /** App language options: English, Simplified Chinese, or Arabic. */
+    /** Default app language. Additional languages are auto-discovered from res/values-<lang>/strings.xml. */
     const val LANGUAGE_ENGLISH = "en"
     const val LANGUAGE_SIMPLIFIED_CHINESE = "zh-CN"
-    const val LANGUAGE_ARABIC = "ar"
 
-    /** Preference order of the language dialog. */
-    val LANGUAGES = listOf(
-        LANGUAGE_ENGLISH,
-        LANGUAGE_SIMPLIFIED_CHINESE,
-        LANGUAGE_ARABIC,
-    )
-    val SUPPORTED_LANGUAGES = LANGUAGES
+    /** Preference order of the language dialog, auto-discovered at build time. */
+    val LANGUAGES: List<String> = BuildConfig.SUPPORTED_LANGUAGES.toList()
+    val SUPPORTED_LANGUAGES: List<String> = LANGUAGES
 
-    /** Maps any stored language value to a supported one, defaulting to English, Chinese, or Arabic by system locale. */
-    fun normalizeLanguage(raw: String?): String = when (raw) {
-        LANGUAGE_SIMPLIFIED_CHINESE -> LANGUAGE_SIMPLIFIED_CHINESE
-        LANGUAGE_ARABIC -> LANGUAGE_ARABIC
-        LANGUAGE_ENGLISH -> LANGUAGE_ENGLISH
-        else -> when {
-            Locale.getDefault().language.equals("zh", ignoreCase = true) -> LANGUAGE_SIMPLIFIED_CHINESE
-            Locale.getDefault().language.equals("ar", ignoreCase = true) -> LANGUAGE_ARABIC
-            else -> LANGUAGE_ENGLISH
+    /**
+     * Maps any stored language value to a supported one discovered from resources,
+     * falling back to the closest system locale match or English.
+     */
+    fun normalizeLanguage(raw: String?): String {
+        val normalizedRaw = raw?.trim()?.replace("_", "-")?.replace("-r", "-")
+        if (!normalizedRaw.isNullOrEmpty()) {
+            LANGUAGES.firstOrNull { it.equals(normalizedRaw, ignoreCase = true) }?.let { return it }
+            val base = normalizedRaw.substringBefore("-")
+            LANGUAGES.firstOrNull { it.substringBefore("-").equals(base, ignoreCase = true) }?.let { return it }
         }
+        val sys = Locale.getDefault()
+        val sysTag = sys.toLanguageTag()
+        LANGUAGES.firstOrNull { it.equals(sysTag, ignoreCase = true) }?.let { return it }
+        LANGUAGES.firstOrNull { it.substringBefore("-").equals(sys.language, ignoreCase = true) }?.let { return it }
+        return LANGUAGE_ENGLISH
     }
 
     /**

@@ -36,6 +36,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.a092devs.nexfusion.core.AppLocale
 import io.github.a092devs.nexfusion.core.BuildConfig
 import io.github.a092devs.nexfusion.core.R
 import io.github.a092devs.nexfusion.manager.PatchBackupData
@@ -594,18 +595,11 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
     }
 
     if (showLanguageDialog) {
-        val englishLabel = stringResource(R.string.language_english)
-        val chineseLabel = stringResource(R.string.language_chinese)
-        val arabicLabel = stringResource(R.string.language_arabic)
         ThemedRadioDialog(
             show = true,
             title = stringResource(R.string.language_title),
             options = AppPreferenceNames.LANGUAGES.map { tag ->
-                tag to when (tag) {
-                    AppPreferenceNames.LANGUAGE_SIMPLIFIED_CHINESE -> chineseLabel
-                    AppPreferenceNames.LANGUAGE_ARABIC -> arabicLabel
-                    else -> englishLabel
-                }
+                tag to AppLocale.displayNameFor(tag)
             },
             selected = state.currentLanguage,
             onSelect = { language ->

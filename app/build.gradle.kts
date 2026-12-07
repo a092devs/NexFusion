@@ -28,6 +28,29 @@ android {
         // Builds by GitHub Actions of a fork use the fork's releases.
         val updateRepository = providers.environmentVariable("GITHUB_REPOSITORY").getOrElse("a092devs/NexFusion")
         buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")
+
+        val resDir = file("src/main/res")
+        val discoveredLanguages = buildList {
+            add("en")
+            resDir.listFiles()
+                ?.filter { it.isDirectory && it.name.startsWith("values-") && File(it, "strings.xml").exists() }
+                ?.mapNotNull { dir ->
+                    val qualifier = dir.name.removePrefix("values-")
+                    when {
+                        qualifier.startsWith("b+") -> qualifier.removePrefix("b+").replace("+", "-")
+                        qualifier.contains("-r") -> qualifier.replace("-r", "-")
+                        qualifier.matches(Regex("[a-z]{2,3}")) -> qualifier
+                        else -> null
+                    }
+                }
+                ?.sorted()
+                ?.forEach { if (it !in this) add(it) }
+        }
+        buildConfigField(
+            "String[]",
+            "SUPPORTED_LANGUAGES",
+            "new String[]{${discoveredLanguages.joinToString(",") { "\"$it\"" }}}",
+        )
     }
     val ksFile = rootProject.file("signing.properties")
     signingConfigs {
