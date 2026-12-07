@@ -200,6 +200,7 @@
     <string name="language_title">Language</string>
     <string name="language_english">English</string>
     <string name="language_chinese">简体中文</string>
+    <string name="language_arabic">العربية</string>
 
     <!-- Additional UI text -->
     <string name="action_dont_patch">Don\'t Patch</string>

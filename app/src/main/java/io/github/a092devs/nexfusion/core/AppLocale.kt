@@ -10,9 +10,10 @@ import java.util.Locale
 /** Applies the language chosen in Settings to a context's resources. */
 object AppLocale {
 
-    /** Returns the locale for [tag]. Defaults to English or Simplified Chinese. */
+    /** Returns the locale for [tag]. Defaults to English, Simplified Chinese, or Arabic. */
     fun localeFor(tag: String): Locale = when (AppPreferenceNames.normalizeLanguage(tag)) {
         AppPreferenceNames.LANGUAGE_SIMPLIFIED_CHINESE -> Locale.SIMPLIFIED_CHINESE
+        AppPreferenceNames.LANGUAGE_ARABIC -> Locale.forLanguageTag("ar")
         else -> Locale.ENGLISH
     }
 

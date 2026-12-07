@@ -596,12 +596,14 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
     if (showLanguageDialog) {
         val englishLabel = stringResource(R.string.language_english)
         val chineseLabel = stringResource(R.string.language_chinese)
+        val arabicLabel = stringResource(R.string.language_arabic)
         ThemedRadioDialog(
             show = true,
             title = stringResource(R.string.language_title),
             options = AppPreferenceNames.LANGUAGES.map { tag ->
                 tag to when (tag) {
                     AppPreferenceNames.LANGUAGE_SIMPLIFIED_CHINESE -> chineseLabel
+                    AppPreferenceNames.LANGUAGE_ARABIC -> arabicLabel
                     else -> englishLabel
                 }
             },
