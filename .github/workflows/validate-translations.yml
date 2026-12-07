@@ -1,0 +1,58 @@
+name: Validate Translations
+
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/res/values*/strings.xml'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'app/src/main/res/values*/strings.xml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Validate Android XML translations
+        run: |
+          python3 - << 'EOF'
+          import glob, os, re, sys, xml.etree.ElementTree as ET
+
+          fmt_re = re.compile(r'%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z%]')
+          base_path = "app/src/main/res/values/strings.xml"
+          base_root = ET.parse(base_path).getroot()
+          base_strings = {
+              el.attrib["name"]: (el.text or "")
+              for el in base_root.findall("string")
+              if el.attrib.get("translatable", "true") != "false"
+          }
+
+          errors = []
+          for path in sorted(glob.glob("app/src/main/res/values-*/strings.xml")):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError as e:
+                  errors.append(f"{path}: invalid XML: {e}")
+                  continue
+              seen = set()
+              for el in root.findall("string"):
+                  name = el.attrib.get("name", "")
+                  if name in seen:
+                      errors.append(f"{path}: duplicate key '{name}'")
+                  seen.add(name)
+                  if name in base_strings:
+                      expected = sorted(fmt_re.findall(base_strings[name]))
+                      actual = sorted(fmt_re.findall(el.text or ""))
+                      if expected != actual:
+                          errors.append(f"{path}: format mismatch on '{name}': expected {expected}, got {actual}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print(f"Validated {len(glob.glob('app/src/main/res/values-*/strings.xml'))} translation files cleanly.")
+          EOF
