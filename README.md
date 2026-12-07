@@ -130,10 +130,10 @@ The official companion patch repositories are maintained at:
   - 🎥 **Video & Audio:** YouTube, YouTube Music, Spotify
   - 💬 **Social Networks:** Reddit
   - 🛠️ **System, Productivity & Utilities:** Google Photos, Gboard, Gmail, Google App (Discover), Google Maps
-- **`NexFusion-Extras`:** Extended runtime patch distribution covering **19 supported application targets**:
+- **`NexFusion-Extras`:** Extended runtime patch distribution covering **24 supported application targets**:
   - 🎥 **Video, Streaming & Media:** Prime Video, JioHotstar, CapCut, Crunchyroll
-  - 📄 **Productivity, Reading & Utilities:** NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1
-  - 💬 **Social & Communication:** Instagram, X (Twitter), LinkedIn, Pinterest, Discord, Truecaller, Telegram (+ 20 client variants), WhatsApp
+  - 📄 **Productivity, Reading & Utilities:** NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1, Pydroid 3
+  - 💬 **Social & Communication:** Instagram, X (Twitter), LinkedIn, Pinterest, Discord, Truecaller, Telegram (+ 20 client variants), WhatsApp, TikTok, TikTok Lite, Facebook, Messenger
 
 ---
 
@@ -156,7 +156,7 @@ The official companion patch repositories are maintained at:
 </details>
 
 <details>
-<summary><b>💬 Social & Communication (11 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn, Pinterest, Discord, Truecaller, Telegram, WhatsApp, TikTok, TikTok Lite</i></summary>
+<summary><b>💬 Social & Communication (13 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn, Pinterest, Discord, Truecaller, Telegram, WhatsApp, TikTok, TikTok Lite, Facebook, Messenger</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
@@ -172,11 +172,13 @@ The official companion patch repositories are maintained at:
 | **WhatsApp** | `com.whatsapp` | In-app NexFusion settings, Ghost mode, Freeze last seen, Hide typing & recording, Hide read receipts, Hide played receipts, Hide status view, Hide delivered ticks, Disable view once, Anti-disappearing messages, Block incoming calls, Download view once / status / profile photo, HD media quality, Anti-revoke messages & statuses, Show edited message history, Delete for everyone anytime, Hide forwarded tag, Remove forward limit, Unlimited pinned chats, Translate chat & messages, Hide channels, Anti-ban & bootloader/Play Store spoofer. |
 | **TikTok** | `com.zhiliaoapp.musically` / `com.ss.android.ugc.trill` | Download videos & images without watermark, Feed Ad Blocker & Content Filter, SIM & Region Bypass, Clean Share Links, Bypass Mandatory Login, Allow Screenshots, Show Seekbar, Remember Playback Speed, Stop Video Looping, Auto-Pause First Video, Force Auto Scroll, Video Fit Mode, Custom Offline Videos Limit, Show Exact Counts & Author Region, Remember Clear Display, High Refresh Rate Playback, System Font, Hide Coin & Rewards. |
 | **TikTok Lite** | `com.tiktok.lite.go` | Download without watermark, Feed Ad Blocker & Content Filter, SIM & Region Bypass, Clean Share Links, Bypass Mandatory Login, Show Seekbar, Remember Playback Speed, Stop Video Looping, Auto-Pause First Video, Force Auto Scroll, Video Fit Mode, Suppress Popups & Prompts, Disable Watch History & Telemetry, Hide Coin & Rewards. |
+| **Facebook** | `com.facebook.katana` | Facebook-styled in-app NexFusion settings, hide sponsored posts/reels/stories/Marketplace/search/profile ads, disable Audience Network & ad telemetry, hide suggested/AI posts, download photos/videos/Reels/Stories, anonymous story viewing & no reel watch history, hide typing & read receipts, sanitize links, external browser, AMOLED black theme. |
+| **Messenger** | `com.facebook.orca` | Hide read receipts & typing indicator, anonymous story viewing, save stories & voice messages, keep unsent messages, allow screenshots & block screenshot detection, keep chat pop-ups, fix chat head videos, original quality photos, disable analytics, hide People You May Know/stories/Meta AI/badges, longer notes, AMOLED dark theme, high refresh rate. |
 
 </details>
 
 <details>
-<summary><b>🛠️ System, Productivity & Utilities (12 Targets)</b> — <i>Google Photos, Google Maps, Gboard, Gmail, Google App (Discover), NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1</i></summary>
+<summary><b>🛠️ System, Productivity & Utilities (13 Targets)</b> — <i>Google Photos, Google Maps, Gboard, Gmail, Google App (Discover), NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1, Pydroid 3</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
@@ -193,6 +195,7 @@ The official companion patch repositories are maintained at:
 | **1DM: Browser & Video Download** | `idm.internet.download.manager` | Remove ads and 1DM+ promotions, rename to IDM+. |
 | **Proton VPN** | `ch.protonvpn.android` | Suppress upgrade banners and nag dialogs; unlock NetShield UI toggles; enable Guest Mode; disable telemetry and background observability workers. |
 | **1.1.1.1** | `com.cloudflare.onedotonedotonedotone` | Spoof WARP+ Unlimited account tier in UI, disable telemetry, and optionally bypass SSL certificate pinning. |
+| **Pydroid 3** | `ru.iiec.pydroid3` | Unlock Premium features, disable Firebase Analytics tracking, and apply AMOLED dark theme. |
 
 </details>
 
