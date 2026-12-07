@@ -123,14 +123,26 @@ open class PatchExecutor(
             appContext.getSharedPreferences("nexfusion_patch_prefs_${bundle.id}", Application.MODE_PRIVATE)
         }.getOrNull()
     }
+    private val dpsPreferences by lazy {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            runCatching {
+                appContext.createDeviceProtectedStorageContext()
+                    ?.getSharedPreferences("nexfusion_patch_prefs_${bundle.id}", Application.MODE_PRIVATE)
+            }.getOrNull()
+        } else null
+    }
 
     private val appliedPatches = mutableSetOf<Patch>()
     internal val failedPatches = mutableListOf<Patch>()
 
     internal fun executePatches(patches: Array<Patch>) {
         val remoteAll: Map<String, *>? = runCatching { patchPreferences?.all }.getOrNull()
-        val localAll: Map<String, *>? = runCatching { localPreferences?.all }.getOrNull()
-        val localEditor = localPreferences?.edit()
+        val effectiveLocalPrefs = localPreferences ?: dpsPreferences
+        val localAll: Map<String, *>? = runCatching {
+            localPreferences?.all?.takeIf { it.isNotEmpty() } ?: dpsPreferences?.all
+        }.getOrNull()
+        val localEditor = effectiveLocalPrefs?.edit()
+        val dpsEditor = if (localPreferences != null) dpsPreferences?.edit() else null
         var hasLocalEdits = false
 
         patches.forEach { hook ->
@@ -144,6 +156,7 @@ open class PatchExecutor(
                 } else if (remoteAll != null && remoteAll.containsKey(prefKey)) {
                     val remoteVal = (remoteAll[prefKey] as? Boolean) ?: hook.use
                     localEditor?.putBoolean(prefKey, remoteVal)
+                    dpsEditor?.putBoolean(prefKey, remoteVal)
                     hasLocalEdits = true
                     remoteVal
                 } else {
@@ -182,6 +195,7 @@ open class PatchExecutor(
         }
         if (hasLocalEdits) {
             localEditor?.apply()
+            dpsEditor?.apply()
         }
     }
 

@@ -18,7 +18,7 @@ import kotlin.system.measureTimeMillis
 
 @Suppress("UNCHECKED_CAST")
 class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
-    val pref = app.getSharedPreferences(PrefKeys.DEXKIT_CACHE, MODE_PRIVATE)!!
+    val pref = runCatching { app.getSharedPreferences(PrefKeys.DEXKIT_CACHE, MODE_PRIVATE) }.getOrNull()
     private val dpsPref = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         runCatching { app.createDeviceProtectedStorageContext()?.getSharedPreferences(PrefKeys.DEXKIT_CACHE, MODE_PRIVATE) }.getOrNull()
     } else null
@@ -26,9 +26,9 @@ class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
     private var dirty = false
 
     private val map = mutableMapOf<String, String>().apply {
-        putAll(pref.all as Map<String, String>)
+        pref?.let { runCatching { putAll(it.all as Map<String, String>) } }
         if (isEmpty() && dpsPref != null) {
-            putAll(dpsPref.all as Map<String, String>)
+            runCatching { putAll(dpsPref.all as Map<String, String>) }
         }
     }
 
@@ -71,12 +71,16 @@ class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
         if (!dirty) return
         dirty = false
 
-        val edit = pref.edit()
-        edit.clear()
-        map.forEach { (k, v) ->
-            edit.putString(k, v)
+        pref?.let { p ->
+            runCatching {
+                val edit = p.edit()
+                edit.clear()
+                map.forEach { (k, v) ->
+                    edit.putString(k, v)
+                }
+                edit.apply()
+            }
         }
-        edit.apply()
 
         dpsPref?.let { dps ->
             runCatching {

@@ -63,22 +63,25 @@ class MainHook : XposedModule() {
                 return@inContext
             }
 
-            // Fallback / persistent bundle cache for idle, doze, or binder disconnect resilience
-            val localPrefs = app.getSharedPreferences("nexfusion_bundles", Application.MODE_PRIVATE)
+            // Fallback / persistent bundle cache for idle, doze, direct-boot, or binder disconnect resilience
+            val localPrefs = runCatching {
+                app.getSharedPreferences("nexfusion_bundles", Application.MODE_PRIVATE)
+            }.getOrNull()
             val dpsPrefs = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
                 runCatching { app.createDeviceProtectedStorageContext()?.getSharedPreferences("nexfusion_bundles", Application.MODE_PRIVATE) }.getOrNull()
             } else null
 
             val bundles = if (remoteBundles != null && remoteBundles.isNotEmpty()) {
-                runCatching { BundleRegistry.write(localPrefs, remoteBundles) }
+                localPrefs?.let { runCatching { BundleRegistry.write(it, remoteBundles) } }
                 dpsPrefs?.let { runCatching { BundleRegistry.write(it, remoteBundles) } }
                 remoteBundles
             } else {
-                val cached = BundleRegistry.read(localPrefs).ifEmpty {
-                    dpsPrefs?.let { BundleRegistry.read(it) } ?: emptyList()
-                }
+                val cached = (localPrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() } ?: emptyList())
+                    .ifEmpty {
+                        dpsPrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() } ?: emptyList()
+                    }
                 if (cached.isNotEmpty()) {
-                    PatcherLog.info { "NexFusion: using locally cached bundles for ${param.packageName} (offline/idle fallback)" }
+                    PatcherLog.info { "NexFusion: using locally cached bundles for ${param.packageName} (offline/direct-boot fallback)" }
                     cached
                 } else {
                     remoteBundles ?: emptyList()
@@ -130,7 +133,12 @@ class MainHook : XposedModule() {
         bundle: InstalledBundle,
         activeBundles: List<InstalledBundle>,
     ): Pair<BundleInfo, Array<Patch>> {
-        val dir = File(app.filesDir, "nexfusion").apply { mkdirs() }
+        val dpsDir = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            runCatching { File(app.createDeviceProtectedStorageContext()?.filesDir, "nexfusion").apply { mkdirs() } }.getOrNull()
+        } else null
+        val ceDir = runCatching { File(app.filesDir, "nexfusion").apply { mkdirs() } }
+            .getOrNull()?.takeIf { it.exists() && it.canWrite() }
+        val dir = ceDir ?: dpsDir ?: throw IllegalStateException("No writable bundle directory for ${app.packageName}")
 
         // Clean up legacy codeCacheDir if present to reclaim storage
         runCatching {
@@ -147,9 +155,6 @@ class MainHook : XposedModule() {
         }
 
         val apk = File(dir, bundle.fileName)
-        val dpsDir = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-            runCatching { File(app.createDeviceProtectedStorageContext()?.filesDir, "nexfusion").apply { mkdirs() } }.getOrNull()
-        } else null
         val dpsApk = dpsDir?.let { File(it, bundle.fileName) }
 
         if (!apk.exists() || apk.length() == 0L) {

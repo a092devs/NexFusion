@@ -5,6 +5,10 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.23
+
+- **Fixed early-boot patch initialization:** Resolved an issue where apps launching immediately after a device reboot (before device unlock) failed to load cached bundles and patch preferences, ensuring patches apply automatically on startup.
+
 ## 5.1.22
 
 - Fixed stale apps remaining in module scope after uninstalling so uninstalled apps are automatically detected and cleaned up.
