@@ -1,0 +1,107 @@
+name: Export OTA Translations
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'app/src/main/res/values*/strings.xml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Generate OTA translation JSON files
+        run: |
+          python3 - << 'EOF'
+          import glob, json, os, re, xml.etree.ElementTree as ET
+
+          NATIVE_NAMES = {
+              "en": "English",
+              "ar": "العربية",
+              "hi": "हिन्दी",
+              "zh-CN": "简体中文",
+              "zh-TW": "繁體中文",
+              "es": "Español",
+              "fr": "Français",
+              "de": "Deutsch",
+              "pt-BR": "Português (Brasil)",
+              "ru": "Русский",
+              "ja": "日本語",
+              "ko": "한국어",
+              "tr": "Türkçe",
+              "id": "Bahasa Indonesia",
+              "vi": "Tiếng Việt",
+              "it": "Italiano",
+              "pl": "Polski",
+              "uk": "Українська",
+          }
+
+          def unescape_android(text):
+              if not text:
+                  return ""
+              return text.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n")
+
+          def qualifier_to_code(q):
+              if q.startswith("b+"):
+                  return q[2:].replace("+", "-")
+              if "-r" in q:
+                  return q.replace("-r", "-")
+              return q
+
+          def export_xml(path):
+              root = ET.parse(path).getroot()
+              out = {}
+              for el in root.findall("string"):
+                  if el.attrib.get("translatable", "true") == "false":
+                      continue
+                  name = el.attrib.get("name", "")
+                  val = unescape_android(el.text or "")
+                  if name and val:
+                      out[name] = val
+              return out
+
+          os.makedirs("translations/app", exist_ok=True)
+          languages = []
+
+          en_map = export_xml("app/src/main/res/values/strings.xml")
+          with open("translations/app/en.json", "w", encoding="utf-8") as f:
+              json.dump(en_map, f, ensure_ascii=False, indent=2)
+          languages.append({"code": "en", "name": "English", "file": "app/en.json", "count": len(en_map)})
+
+          for path in sorted(glob.glob("app/src/main/res/values-*/strings.xml")):
+              folder = os.path.basename(os.path.dirname(path))
+              qual = folder.removeprefix("values-")
+              code = qualifier_to_code(qual)
+              data = export_xml(path)
+              fname = f"{code}.json"
+              with open(f"translations/app/{fname}", "w", encoding="utf-8") as f:
+                  json.dump(data, f, ensure_ascii=False, indent=2)
+              languages.append({
+                  "code": code,
+                  "name": NATIVE_NAMES.get(code, code),
+                  "file": f"app/{fname}",
+                  "count": len(data),
+              })
+
+          with open("translations/index.json", "w", encoding="utf-8") as f:
+              json.dump({"version": 1, "languages": languages}, f, ensure_ascii=False, indent=2)
+          print(f"Exported {len(languages)} OTA language files.")
+          EOF
+
+      - name: Commit OTA translations if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add translations/
+          if git diff --cached --quiet; then
+            echo "No OTA translation changes."
+            exit 0
+          fi
+          git commit -m "chore(l10n): export OTA translation JSONs [skip ci]"
+          git push

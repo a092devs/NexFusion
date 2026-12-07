@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.27
+
+- Added over-the-air language updates so new translations and improvements are delivered automatically without needing an app update.
+- Added a community translation guide (`TRANSLATIONS.md`).
+
 ## 5.1.26
 
 - Added Hindi (`हिन्दी`) language support with simple, everyday wording.

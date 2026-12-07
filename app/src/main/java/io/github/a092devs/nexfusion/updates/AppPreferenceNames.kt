@@ -41,17 +41,20 @@ object AppPreferenceNames {
      * Maps any stored language value to a supported one discovered from resources,
      * falling back to the closest system locale match or English.
      */
-    fun normalizeLanguage(raw: String?): String {
+    fun normalizeLanguage(
+        raw: String?,
+        supported: List<String> = LANGUAGES,
+    ): String {
         val normalizedRaw = raw?.trim()?.replace("_", "-")?.replace("-r", "-")
         if (!normalizedRaw.isNullOrEmpty()) {
-            LANGUAGES.firstOrNull { it.equals(normalizedRaw, ignoreCase = true) }?.let { return it }
+            supported.firstOrNull { it.equals(normalizedRaw, ignoreCase = true) }?.let { return it }
             val base = normalizedRaw.substringBefore("-")
-            LANGUAGES.firstOrNull { it.substringBefore("-").equals(base, ignoreCase = true) }?.let { return it }
+            supported.firstOrNull { it.substringBefore("-").equals(base, ignoreCase = true) }?.let { return it }
         }
         val sys = Locale.getDefault()
         val sysTag = sys.toLanguageTag()
-        LANGUAGES.firstOrNull { it.equals(sysTag, ignoreCase = true) }?.let { return it }
-        LANGUAGES.firstOrNull { it.substringBefore("-").equals(sys.language, ignoreCase = true) }?.let { return it }
+        supported.firstOrNull { it.equals(sysTag, ignoreCase = true) }?.let { return it }
+        supported.firstOrNull { it.substringBefore("-").equals(sys.language, ignoreCase = true) }?.let { return it }
         return LANGUAGE_ENGLISH
     }
 

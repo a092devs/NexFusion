@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "languages": [
+    {
+      "code": "en",
+      "name": "English",
+      "file": "app/en.json",
+      "count": 263
+    },
+    {
+      "code": "ar",
+      "name": "العربية",
+      "file": "app/ar.json",
+      "count": 267
+    },
+    {
+      "code": "hi",
+      "name": "हिन्दी",
+      "file": "app/hi.json",
+      "count": 267
+    },
+    {
+      "code": "zh-CN",
+      "name": "简体中文",
+      "file": "app/zh-CN.json",
+      "count": 267
+    }
+  ]
+}

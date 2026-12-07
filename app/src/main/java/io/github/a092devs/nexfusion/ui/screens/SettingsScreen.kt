@@ -594,17 +594,24 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
         )
     }
 
+    LaunchedEffect(showLanguageDialog) {
+        if (showLanguageDialog) {
+            viewModel.refreshOtaLanguages()
+        }
+    }
+
     if (showLanguageDialog) {
         ThemedRadioDialog(
             show = true,
             title = stringResource(R.string.language_title),
-            options = AppPreferenceNames.LANGUAGES.map { tag ->
-                tag to AppLocale.displayNameFor(tag)
+            options = state.availableLanguages.map { tag ->
+                tag to AppLocale.displayNameFor(tag, context)
             },
             selected = state.currentLanguage,
             onSelect = { language ->
-                viewModel.setLanguage(language)
-                context.findActivity()?.recreate()
+                viewModel.selectLanguage(language) {
+                    context.findActivity()?.recreate()
+                }
             },
             onDismissRequest = { showLanguageDialog = false },
         )

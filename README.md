@@ -156,7 +156,7 @@ The official companion patch repositories are maintained at:
 </details>
 
 <details>
-<summary><b>💬 Social & Communication (9 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn, Pinterest, Discord, Truecaller, Telegram, WhatsApp</i></summary>
+<summary><b>💬 Social & Communication (11 Targets)</b> — <i>Instagram, X (Twitter), Reddit, LinkedIn, Pinterest, Discord, Truecaller, Telegram, WhatsApp, TikTok, TikTok Lite</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
@@ -170,6 +170,8 @@ The official companion patch repositories are maintained at:
 | **Truecaller** | `com.truecaller` | Enable Premium, disable ads (banner, interstitial, Ads V2), disable telemetry, disable update prompts, disable call button haptics. |
 | **Telegram** | `org.telegram.messenger` | Local Premium, disable sponsored messages, allow content saving, enable saving stories, hide seen/typing/online status & story views, prevent secret media self-destruct, boost download/upload speed, hide update prompts (supports 20 client variants). |
 | **WhatsApp** | `com.whatsapp` | In-app NexFusion settings, Ghost mode, Freeze last seen, Hide typing & recording, Hide read receipts, Hide played receipts, Hide status view, Hide delivered ticks, Disable view once, Anti-disappearing messages, Block incoming calls, Download view once / status / profile photo, HD media quality, Anti-revoke messages & statuses, Show edited message history, Delete for everyone anytime, Hide forwarded tag, Remove forward limit, Unlimited pinned chats, Translate chat & messages, Hide channels, Anti-ban & bootloader/Play Store spoofer. |
+| **TikTok** | `com.zhiliaoapp.musically` / `com.ss.android.ugc.trill` | Download videos & images without watermark, Feed Ad Blocker & Content Filter, SIM & Region Bypass, Clean Share Links, Bypass Mandatory Login, Allow Screenshots, Show Seekbar, Remember Playback Speed, Stop Video Looping, Auto-Pause First Video, Force Auto Scroll, Video Fit Mode, Custom Offline Videos Limit, Show Exact Counts & Author Region, Remember Clear Display, High Refresh Rate Playback, System Font, Hide Coin & Rewards. |
+| **TikTok Lite** | `com.tiktok.lite.go` | Download without watermark, Feed Ad Blocker & Content Filter, SIM & Region Bypass, Clean Share Links, Bypass Mandatory Login, Show Seekbar, Remember Playback Speed, Stop Video Looping, Auto-Pause First Video, Force Auto Scroll, Video Fit Mode, Suppress Popups & Prompts, Disable Watch History & Telemetry, Hide Coin & Rewards. |
 
 </details>
 

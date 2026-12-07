@@ -109,8 +109,9 @@ data class ManagerState(
     val currentTheme: String = AppSettings.THEME_SYSTEM,
     val currentThemeStyle: String = AppSettings.THEME_STYLE_MATERIAL3,
     val currentColorScheme: String = AppSettings.COLOR_SCHEME_DEFAULT,
-    /** App language: "system", "en", or "zh-CN". */
+    /** App language code (e.g. "en", "zh-CN", "ar", "hi", or OTA-discovered code). */
     val currentLanguage: String = AppPreferenceNames.LANGUAGE_ENGLISH,
+    val availableLanguages: List<String> = AppPreferenceNames.LANGUAGES,
     /** Miuix-only: floating navigation bar preference. Disabled by default. */
     val floatingNavigation: Boolean = AppPreferenceNames.DEFAULT_FLOATING_NAVIGATION,
     /** Miuix-only: translucent liquid glass blur on floating navigation bar. Disabled by default. */
@@ -303,9 +304,33 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
      * Selects the app language. The caller recreates the activity so resources reload.
      */
     fun setLanguage(language: String) {
-        val normalized = AppPreferenceNames.normalizeLanguage(language)
+        val supported = io.github.a092devs.nexfusion.core.OtaTranslations.knownLanguageCodes(context)
+        val normalized = AppPreferenceNames.normalizeLanguage(language, supported)
         settings.language = normalized
-        _state.update { it.copy(currentLanguage = normalized) }
+        _state.update { it.copy(currentLanguage = normalized, availableLanguages = supported) }
+    }
+
+    /** Refreshes the OTA translation index and updates available languages in UI state. */
+    fun refreshOtaLanguages() {
+        viewModelScope.launch(Dispatchers.IO) {
+            io.github.a092devs.nexfusion.core.OtaTranslations.syncIndex(context)
+            val supported = io.github.a092devs.nexfusion.core.OtaTranslations.knownLanguageCodes(context)
+            _state.update { it.copy(availableLanguages = supported) }
+        }
+    }
+
+    /** Downloads the OTA language JSON if available, saves the preference, and invokes [onReady]. */
+    fun selectLanguage(language: String, onReady: () -> Unit) {
+        viewModelScope.launch {
+            val supported = withContext(Dispatchers.IO) {
+                io.github.a092devs.nexfusion.core.OtaTranslations.downloadLanguage(context, language)
+                io.github.a092devs.nexfusion.core.OtaTranslations.knownLanguageCodes(context)
+            }
+            val normalized = AppPreferenceNames.normalizeLanguage(language, supported)
+            settings.language = normalized
+            _state.update { it.copy(currentLanguage = normalized, availableLanguages = supported) }
+            onReady()
+        }
     }
 
     /**
