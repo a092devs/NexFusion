@@ -7,8 +7,8 @@ on:
     paths:
       - ".github/workflows/publish-build-logic.yml"
       - "build-logic/**"
-      - "gradle.properties"
       - "gradle/**"
+  workflow_dispatch:
 
 permissions: read-all
 
@@ -36,7 +36,18 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Publish build logic
-        run: ./gradlew -p build-logic publishAllPublicationsToReleaseRepository --no-configuration-cache
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew -p build-logic publishAllPublicationsToReleaseRepository --no-configuration-cache --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Publish attempt $attempt failed, retrying in 15s..."
+              sleep 15
+            fi
+          done
+          exit 1
       - name: Update Maven branch
         shell: bash
         run: |
