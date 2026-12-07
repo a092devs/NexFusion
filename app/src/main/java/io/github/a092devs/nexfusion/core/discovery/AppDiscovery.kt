@@ -294,7 +294,7 @@ object AppDiscovery {
                 recommendedVersion = recommended,
                 appIconColor = brandColor,
                 compatibility = compatibility,
-                inScope = !missingScope.contains(packageName),
+                inScope = effectiveInstalled && !missingScope.contains(packageName),
                 bundles = matchingBundles,
                 sourceNames = sourceNames,
                 hasConflicts = hasConflicts,
@@ -302,6 +302,16 @@ object AppDiscovery {
                 dualProfileCount = dualCount,
             )
         }.sortedWith(compareBy({ !it.isInstalled }, { it.appName.lowercase() }))
+    }
+
+    /**
+     * Returns true if [packageName] is installed for the current user or any secondary/dual profile.
+     */
+    fun isInstalledAnywhere(context: Context, packageName: String): Boolean {
+        if (queryPackage(context, packageName).isInstalled) return true
+        val secondaryProfiles = querySecondaryProfiles(context)
+        val rootSecondary = queryRootSecondaryUserPackages(secondaryProfiles)
+        return countSecondaryProfileInstalls(context, packageName, secondaryProfiles, rootSecondary) > 0
     }
 
     /**

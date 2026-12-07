@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.22
+
+- Fixed stale apps remaining in module scope after uninstalling so uninstalled apps are automatically detected and cleaned up.
+- Added automatic app list refresh when apps are installed or uninstalled in the background.
+
 ## 5.1.21
 
 - Switched bundle loading from deprecated `DexClassLoader` to `PathClassLoader` to help reduce Play Protect false-positive triggers without affecting bundle loading or in-app updates.

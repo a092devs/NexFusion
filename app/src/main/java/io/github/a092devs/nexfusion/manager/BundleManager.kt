@@ -367,16 +367,22 @@ class BundleManager(private val context: Context, private val service: XposedSer
     }
 
     /**
-     * Packages currently in LSPosed scope that are no longer supported by any enabled bundle
-     * (or have been explicitly excluded by the user).
+     * Packages currently in LSPosed scope that are no longer supported by any enabled bundle,
+     * have been explicitly excluded by the user, or have been uninstalled from the device.
      */
     fun staleScope(): List<String> {
         val svc = service ?: return emptyList()
         val enabledBundles = installed.filter { it.enabled }
-        if (enabledBundles.isEmpty()) return emptyList()
-        val supported = enabledBundles.flatMap { it.apps.keys }.toSet() - ignoredPackages
+        val supported = if (enabledBundles.isEmpty()) {
+            emptySet()
+        } else {
+            enabledBundles.flatMap { it.apps.keys }.toSet() - ignoredPackages
+        }
         val scope = runCatching { svc.scope }.getOrDefault(emptyList())
-        return scope.filter { it != context.packageName && it !in supported }
+        return scope.filter { pkg ->
+            pkg != context.packageName &&
+                (pkg !in supported || !io.github.a092devs.nexfusion.core.discovery.AppDiscovery.isInstalledAnywhere(context, pkg))
+        }
     }
 
     /**

@@ -197,11 +197,37 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     /** Current update-check job so repeated taps cancel the previous one. */
     private var updateCheckJob: Job? = null
 
+    private val packageChangeReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(ctx: Context?, intent: android.content.Intent?) {
+            val action = intent?.action ?: return
+            if (action == android.content.Intent.ACTION_PACKAGE_ADDED ||
+                action == android.content.Intent.ACTION_PACKAGE_REMOVED ||
+                action == android.content.Intent.ACTION_PACKAGE_FULLY_REMOVED
+            ) {
+                refresh()
+            }
+        }
+    }
+
     var cacheSizeText = mutableStateOf("0 B")
         private set
 
     init {
         SettingApplication.addServiceStateListener(this, true)
+        runCatching {
+            val filter = android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
+                addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
+                addAction(android.content.Intent.ACTION_PACKAGE_FULLY_REMOVED)
+                addDataScheme("package")
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(packageChangeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                context.registerReceiver(packageChangeReceiver, filter)
+            }
+        }
         // Ensure moduleSettingsAlias is always enabled so Vector / LSPosed can always launch NexFusion
         runCatching {
             val pm = context.packageManager
@@ -222,6 +248,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
 
     override fun onCleared() {
         SettingApplication.removeServiceStateListener(this)
+        runCatching { context.unregisterReceiver(packageChangeReceiver) }
     }
 
     override fun onServiceStateChanged(service: XposedService?) {
@@ -449,7 +476,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                     bundles = bundles,
                     hasLoadedBundles = true,
                     missingScope = missing,
-                    staleScopePackages = if (unpromptedStale.isNotEmpty()) unpromptedStale else state.staleScopePackages,
+                    staleScopePackages = unpromptedStale,
                     ignoredPackages = ignored,
                     appCatalog = catalog,
                     updateChannel = settings.updateChannel,
