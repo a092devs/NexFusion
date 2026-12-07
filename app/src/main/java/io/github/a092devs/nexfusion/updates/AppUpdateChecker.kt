@@ -27,11 +27,9 @@ class AppRelease(
     val publishedAt: Long = 0L,
     val isDebugAsset: Boolean = apkUrl?.contains("-debug.apk", ignoreCase = true) == true,
 ) {
-    fun isAvailable(targetBuildType: String = AppSettings.BUILD_TYPE_RELEASE): Boolean {
-        val currentIsDebug = BuildConfig.DEBUG
-        val targetIsDebug = targetBuildType == AppSettings.BUILD_TYPE_DEBUG
-        val isDifferentVariant = currentIsDebug != targetIsDebug
-        return isNewer || isDifferentVariant
+    fun isAvailable(currentIsDebug: Boolean = BuildConfig.DEBUG): Boolean {
+        val isSwitchingToRelease = currentIsDebug && !isDebugAsset && apkUrl != null
+        return isNewer || isSwitchingToRelease
     }
 
     val isNewer: Boolean
@@ -71,13 +69,13 @@ object AppUpdateChecker {
     fun versionCodeOf(tag: String): Int =
         Regex("""v?\d+\.\d+\.(\d+)(-.*)?""").matchEntire(tag)?.groupValues?.get(1)?.toInt() ?: 0
 
-    /** The latest release, respecting the selected channel (stable vs beta pre-releases) and build type (release vs debug). */
-    fun latest(includePrerelease: Boolean = false, buildType: String = AppSettings.BUILD_TYPE_RELEASE): AppRelease? {
+    /** The latest release, respecting the selected channel (stable vs beta pre-releases). Always selects the release APK. */
+    fun latest(includePrerelease: Boolean = false): AppRelease? {
         val repo = BuildConfig.UPDATE_REPOSITORY
         // Try the GitHub REST API first
         val apiResult = runCatching {
             val response = SourceClient.get("https://api.github.com/repos/$repo/releases?per_page=20")
-            parseApiResponse(response, includePrerelease, buildType)
+            parseApiResponse(response, includePrerelease)
         }
         if (apiResult.isSuccess && apiResult.getOrNull() != null) {
             return apiResult.getOrNull()
@@ -86,7 +84,7 @@ object AppUpdateChecker {
         // Fallback: parse releases.atom directly from github.com (immune to GitHub API rate limits)
         return runCatching {
             val atomXml = SourceClient.get("https://github.com/$repo/releases.atom")
-            parseAtomFeed(atomXml, repo, includePrerelease, buildType)
+            parseAtomFeed(atomXml, repo, includePrerelease)
         }.getOrElse { fallbackError ->
             throw apiResult.exceptionOrNull() ?: fallbackError
         }
@@ -95,7 +93,6 @@ object AppUpdateChecker {
     internal fun parseApiResponse(
         jsonText: String,
         includePrerelease: Boolean = false,
-        buildType: String = AppSettings.BUILD_TYPE_RELEASE,
     ): AppRelease? {
         val releases = JSONArray(jsonText)
         val candidates = (0 until releases.length()).map { releases.getJSONObject(it) }
@@ -127,13 +124,7 @@ object AppUpdateChecker {
         val assets = release.getJSONArray("assets")
         val allApks = (0 until assets.length()).map { assets.getJSONObject(it) }
             .filter { it.getString("name").endsWith(".apk") }
-        val apk = if (buildType == AppSettings.BUILD_TYPE_DEBUG) {
-            allApks.firstOrNull { it.getString("name").contains("-debug.apk", ignoreCase = true) }
-                ?: allApks.firstOrNull()
-        } else {
-            allApks.firstOrNull { !it.getString("name").contains("-debug.apk", ignoreCase = true) }
-                ?: allApks.firstOrNull()
-        }
+        val apk = allApks.firstOrNull { !it.getString("name").contains("-debug.apk", ignoreCase = true) }
         val targetCommitish = release.optString("target_commitish", "")
         val publishedStr = release.optString("published_at", "").ifEmpty { release.optString("created_at", "") }
         val publishedAt = parseIsoDate(publishedStr)
@@ -155,7 +146,6 @@ object AppUpdateChecker {
         atomXml: String,
         repo: String,
         includePrerelease: Boolean = false,
-        buildType: String = AppSettings.BUILD_TYPE_RELEASE,
     ): AppRelease? {
         val entryRegex = Regex("""<entry>([\s\S]*?)</entry>""")
         val titleRegex = Regex("""<title>([^<]+)</title>""")
@@ -204,13 +194,8 @@ object AppUpdateChecker {
                 .toList()
             if (apkMatches.isEmpty()) continue
 
-            val apkUrl = if (buildType == AppSettings.BUILD_TYPE_DEBUG) {
-                apkMatches.firstOrNull { it.contains("-debug.apk", ignoreCase = true) }
-                    ?: apkMatches.firstOrNull()
-            } else {
-                apkMatches.firstOrNull { !it.contains("-debug.apk", ignoreCase = true) }
-                    ?: apkMatches.firstOrNull()
-            } ?: continue
+            val apkUrl = apkMatches.firstOrNull { !it.contains("-debug.apk", ignoreCase = true) }
+                ?: continue
 
             return AppRelease(
                 tag = candidate.tag,

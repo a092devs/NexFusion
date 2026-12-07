@@ -89,20 +89,20 @@
     <string name="setting_notify_app">应用更新通知</string>
     <string name="setting_notify_app_summary">当 NexFusion 发布新版本时通知</string>
     <string name="setting_notify_patches">补丁更新通知</string>
-    <string name="setting_notify_patches_summary">当已安装的补丁源发布新补丁包时通知</string>
+    <string name="setting_notify_patches_summary">当已启用的补丁源发布新补丁包时通知</string>
     <string name="setting_auto_update_patches">自动更新补丁包</string>
-    <string name="setting_auto_update_patches_summary">在后台自动下载并应用补丁更新</string>
+    <string name="setting_auto_update_patches_summary">在后台自动下载并安装补丁包更新</string>
     <string name="check_for_update_title">检查更新</string>
     <string name="settings_general">通用</string>
     <string name="settings_appearance">外观</string>
     <string name="hide_icon_title">隐藏启动器图标</string>
-    <string name="hide_icon_summary">改为从 LSPosed 打开 NexFusion</string>
+    <string name="hide_icon_summary">改为从 LSPosed 管理器打开 NexFusion</string>
     <string name="hide_uninstalled_apps_title">隐藏未安装的应用</string>
-    <string name="hide_uninstalled_apps_summary">在首页仅显示此设备上已安装的应用</string>
-    <string name="verbose_logging_title">调试日志</string>
-    <string name="verbose_logging_summary">记录详细的 Hook 与 DexKit 追踪信息</string>
+    <string name="hide_uninstalled_apps_summary">仅显示此设备上已安装的应用</string>
+    <string name="verbose_logging_title">详细日志</string>
+    <string name="verbose_logging_summary">记录详细的 Hook 与 DexKit 诊断信息</string>
     <string name="export_logs_title">导出日志</string>
-    <string name="export_logs_summary">将日志与诊断信息保存为文件</string>
+    <string name="export_logs_summary">将诊断日志保存为文件</string>
     <string name="export_logs_success">日志已导出</string>
     <string name="export_logs_failed">导出失败：%s</string>
     <string name="action_hide_uninstalled">隐藏未安装的应用</string>
@@ -111,25 +111,13 @@
     <string name="bundle_warning_app_update_desc">此补丁包需要 NexFusion %s 或更高版本。</string>
     <string name="settings_about">关于</string>
     <string name="source_code">源代码</string>
+    <string name="source_code_summary">在 GitHub 上查看项目仓库</string>
     <string name="telegram_channel">Telegram 频道</string>
-    <string name="telegram_channel_summary">关注 @nexfusion 获取版本发布公告、补丁更新及社区支持</string>
-    <string name="open_source_license">开源许可证</string>
+    <string name="telegram_channel_summary">关注 @nexfusion 获取版本发布、补丁更新及支持</string>
+    <string name="open_source_license">许可证</string>
+    <string name="license_summary">GNU General Public License v3.0</string>
 
-    <!-- Update Channels -->
-    <string name="update_channel_title">更新通道</string>
-    <string name="update_channel_summary">选择接收稳定版还是预发布测试版</string>
-    <string name="update_channel_stable">稳定版</string>
-    <string name="update_channel_stable_summary">经过测试、适合日常使用的官方稳定版本</string>
-    <string name="update_channel_beta">测试版</string>
-    <string name="update_channel_beta_summary">用于抢先体验的预发布版本和补丁</string>
-
-    <!-- Build Variant -->
-    <string name="update_build_type_title">构建类型</string>
-    <string name="update_build_type_summary">选择下载 Release 还是 Debug 版 APK</string>
     <string name="update_build_type_release">Release</string>
-    <string name="update_build_type_release_summary">正式签名构建</string>
-    <string name="update_build_type_debug">Debug</string>
-    <string name="update_build_type_debug_summary">用于测试和开发的调试构建</string>
 
     <!-- Notifications -->
     <string name="channel_app_updates">应用更新</string>
@@ -174,12 +162,12 @@
     <string name="color_scheme_fuchsia">紫红</string>
     <string name="color_scheme_lime">青柠</string>
     <string name="miuix_floating_nav_title">悬浮导航栏</string>
-    <string name="miuix_floating_nav_summary">带有流畅弹簧动画的悬浮胶囊导航栏。</string>
+    <string name="miuix_floating_nav_summary">使用带有弹簧动画的悬浮胶囊导航栏</string>
     <string name="miuix_floating_nav_translucent_title">半透明玻璃效果</string>
-    <string name="miuix_floating_nav_translucent_summary">为悬浮导航栏应用半透明玻璃模糊与折射效果。</string>
+    <string name="miuix_floating_nav_translucent_summary">为悬浮导航栏应用半透明模糊效果</string>
     <string name="cache_cleared">已清理 %s 缓存文件</string>
     <string name="action_clear_cache">清除缓存</string>
-    <string name="action_clear_cache_summary">释放临时下载、更新文件和字节码索引（已占用 %s）</string>
+    <string name="action_clear_cache_summary">清理临时下载文件与字节码索引（已使用 %s）</string>
     <string name="patches_count">有 %d 个可用补丁</string>
     <string name="search_patches_hint">搜索补丁…</string>
     <string name="no_patches_found">未找到匹配的补丁</string>
@@ -270,10 +258,10 @@
     <string name="error_download_failed">下载失败</string>
     <!-- 备份与恢复 -->
     <string name="settings_backup_restore">备份与恢复</string>
-    <string name="backup_patch_preferences_title">备份</string>
-    <string name="backup_patch_preferences_summary">将所有已配置的应用补丁开关与偏好导出为 JSON 备份文件</string>
-    <string name="restore_patch_preferences_title">恢复</string>
-    <string name="restore_patch_preferences_summary">从备份文件中恢复应用补丁开关与偏好设置</string>
+    <string name="backup_patch_preferences_title">备份偏好设置</string>
+    <string name="backup_patch_preferences_summary">将补丁状态与偏好设置导出为 JSON 文件</string>
+    <string name="restore_patch_preferences_title">恢复偏好设置</string>
+    <string name="restore_patch_preferences_summary">从备份文件中导入补丁状态与偏好设置</string>
     <string name="restore_dialog_title">恢复补丁偏好设置</string>
     <string name="restore_dialog_message">找到 %1$d 个应用的偏好设置（共 %2$d 个补丁开关）。是否立即恢复？</string>
     <string name="action_restore">恢复</string>

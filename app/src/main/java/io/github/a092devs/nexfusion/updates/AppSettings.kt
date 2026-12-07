@@ -22,21 +22,6 @@ class AppSettings(context: Context) {
         set(value) = prefs.edit().putBoolean("auto_update_patches", value).apply()
 
     /**
-     * Selected update channel: "stable" or "beta".
-     * Controls whether pre-releases and beta bundles are included in update checks.
-     */
-    var updateChannel: String
-        get() = prefs.getString("update_channel", UPDATE_CHANNEL_STABLE) ?: UPDATE_CHANNEL_STABLE
-        set(value) = prefs.edit().putString("update_channel", value).apply()
-
-    /**
-     * Selected build variant for APK downloads: "release" or "debug".
-     */
-    var updateBuildType: String
-        get() = prefs.getString("update_build_type", if (io.github.a092devs.nexfusion.core.BuildConfig.DEBUG) BUILD_TYPE_DEBUG else BUILD_TYPE_RELEASE) ?: BUILD_TYPE_RELEASE
-        set(value) = prefs.edit().putString("update_build_type", value).apply()
-
-    /**
      * Selected app language: "en" or "zh-CN". Defaults to English.
      */
     var language: String
@@ -143,11 +128,5 @@ class AppSettings(context: Context) {
         const val THEME_STYLE_MIUIX = AppPreferenceNames.THEME_STYLE_MIUIX
 
         const val COLOR_SCHEME_DEFAULT = AppPreferenceNames.COLOR_SCHEME_DEFAULT
-
-        const val UPDATE_CHANNEL_STABLE = "stable"
-        const val UPDATE_CHANNEL_BETA = "beta"
-
-        const val BUILD_TYPE_RELEASE = "release"
-        const val BUILD_TYPE_DEBUG = "debug"
     }
 }

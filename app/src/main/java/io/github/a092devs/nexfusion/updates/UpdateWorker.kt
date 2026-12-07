@@ -20,11 +20,10 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val context = applicationContext
         val settings = AppSettings(context)
-        val includeBeta = settings.updateChannel == AppSettings.UPDATE_CHANNEL_BETA
 
         if (settings.notifyAppUpdates) {
-            runCatching { AppUpdateChecker.latest(includeBeta, settings.updateBuildType) }.getOrNull()
-                ?.takeIf { it.isNewer && settings.lastNotified(KEY_APP) != it.tag }
+            runCatching { AppUpdateChecker.latest() }.getOrNull()
+                ?.takeIf { it.isAvailable() && settings.lastNotified(KEY_APP) != it.tag }
                 ?.let { release ->
                     UpdateNotifications.appUpdate(context, release)
                     settings.setLastNotified(KEY_APP, release.tag)
@@ -39,7 +38,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val notified = mutableListOf<String>()
 
         for (source in installedSources) {
-            val release = runCatching { SourceClient.latestRelease(source, includePrerelease = includeBeta) }.getOrNull() ?: continue
+            val release = runCatching { SourceClient.latestRelease(source, includePrerelease = false) }.getOrNull() ?: continue
             val key = "source_${source.id}"
             if (release.version == source.installedVersion) continue
 

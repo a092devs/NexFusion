@@ -107,8 +107,6 @@ data class ManagerState(
     /** Full catalog of supported and installed applications. */
     val appCatalog: List<AppItemState> = emptyList(),
     val currentTheme: String = AppSettings.THEME_SYSTEM,
-    val updateChannel: String = AppSettings.UPDATE_CHANNEL_STABLE,
-    val updateBuildType: String = AppSettings.BUILD_TYPE_RELEASE,
     val currentThemeStyle: String = AppSettings.THEME_STYLE_MATERIAL3,
     val currentColorScheme: String = AppSettings.COLOR_SCHEME_DEFAULT,
     /** App language: "system", "en", or "zh-CN". */
@@ -139,7 +137,7 @@ data class ManagerState(
         if (!source.enabled) return false
         val release = releases[source.id]?.getOrNull() ?: return false
         val installed = source.installedVersion ?: return false
-        if (release.version.equals("beta", ignoreCase = true) || installed.equals("beta", ignoreCase = true)) {
+        if (release.version.equals("beta", ignoreCase = true)) {
             return false
         }
         return VersionComparator.compare(release.version, installed) > 0
@@ -173,8 +171,6 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         ManagerState(
             framework = ModuleStatus.frameworkName(),
             sources = store.all(),
-            updateChannel = settings.updateChannel,
-            updateBuildType = settings.updateBuildType,
             currentTheme = settings.theme,
             currentThemeStyle = settings.themeStyle,
             currentColorScheme = settings.colorScheme,
@@ -329,18 +325,6 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         _state.update { it.copy(floatingBarTranslucent = enabled) }
     }
 
-    fun setUpdateChannel(channel: String) {
-        settings.updateChannel = channel
-        _state.update { it.copy(updateChannel = channel) }
-        checkUpdates(userInitiated = true)
-    }
-
-    fun setUpdateBuildType(buildType: String) {
-        settings.updateBuildType = buildType
-        _state.update { it.copy(updateBuildType = buildType) }
-        checkUpdates(userInitiated = true)
-    }
-
     fun setHideUninstalledApps(hide: Boolean) {
         settings.hideUninstalledApps = hide
         _state.update { it.copy(hideUninstalledApps = hide) }
@@ -479,8 +463,6 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                     staleScopePackages = unpromptedStale,
                     ignoredPackages = ignored,
                     appCatalog = catalog,
-                    updateChannel = settings.updateChannel,
-                    updateBuildType = settings.updateBuildType,
                     currentTheme = settings.theme,
                     currentThemeStyle = settings.themeStyle,
                     currentColorScheme = settings.colorScheme,
@@ -530,16 +512,14 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 if (!userInitiated) {
                     delay(150)
                 }
-            val includeBeta = settings.updateChannel == AppSettings.UPDATE_CHANNEL_BETA
-            val targetBuildType = settings.updateBuildType
-            val appUpdate = withContext(Dispatchers.IO) { runCatching { AppUpdateChecker.latest(includeBeta, targetBuildType) } }
+            val appUpdate = withContext(Dispatchers.IO) { runCatching { AppUpdateChecker.latest() } }
             val sources = store.all()
             val currentReleases = _state.value.releases.toMutableMap()
 
             withContext(Dispatchers.IO) {
                 for (source in sources) {
                     if (!source.enabled) continue
-                    val result = runCatching { SourceClient.latestRelease(source, includePrerelease = includeBeta) }
+                    val result = runCatching { SourceClient.latestRelease(source, includePrerelease = false) }
                     if (result.isSuccess) {
                         val rel = result.getOrThrow()
                         releaseCache.put(source.id, rel)
@@ -562,7 +542,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             _state.update {
                 it.copy(
                     sources = store.all(),
-                    appUpdate = appUpdate.getOrNull()?.takeIf { release -> release.isAvailable(targetBuildType) },
+                    appUpdate = appUpdate.getOrNull()?.takeIf { release -> release.isAvailable() },
                     releases = currentReleases,
                     checkingUpdates = false,
                 )
@@ -638,8 +618,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         _state.update { it.copy(busySources = it.busySources + source.id) }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                val includeBeta = settings.updateChannel == AppSettings.UPDATE_CHANNEL_BETA
-                runCatching { SourceClient.latestRelease(source, includePrerelease = includeBeta) }
+                runCatching { SourceClient.latestRelease(source, includePrerelease = false) }
             }
             _state.update { it.copy(busySources = it.busySources - source.id) }
             result.onSuccess { release ->
@@ -695,8 +674,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val includeBeta = settings.updateChannel == AppSettings.UPDATE_CHANNEL_BETA
-                    val release = _state.value.releases[source.id]?.getOrNull() ?: SourceClient.latestRelease(source, includePrerelease = includeBeta)
+                    val release = _state.value.releases[source.id]?.getOrNull() ?: SourceClient.latestRelease(source, includePrerelease = false)
                     val totalBundles = release.bundles.size
                     val bundles = release.bundles.mapIndexed { index, (bundleName, url) ->
                         val connection = SourceClient.open(url)

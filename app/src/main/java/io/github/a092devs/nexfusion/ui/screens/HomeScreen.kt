@@ -201,11 +201,8 @@ fun HomeContent(
                             else -> stringResource(R.string.action_download)
                         }
 
-                        val isSwitchingVariant = (state.updateBuildType == AppSettings.BUILD_TYPE_DEBUG && !io.github.a092devs.nexfusion.core.BuildConfig.DEBUG) ||
-                            (state.updateBuildType == AppSettings.BUILD_TYPE_RELEASE && io.github.a092devs.nexfusion.core.BuildConfig.DEBUG)
-                        val variantSuffix = stringResource(
-                            if (release.isDebugAsset) R.string.update_build_type_debug else R.string.update_build_type_release
-                        )
+                        val isSwitchingVariant = io.github.a092devs.nexfusion.core.BuildConfig.DEBUG && !release.isDebugAsset
+                        val variantSuffix = stringResource(R.string.update_build_type_release)
                         val updateTitle = if (isSwitchingVariant) {
                             stringResource(R.string.app_update_title, "${release.tag} ($variantSuffix)")
                         } else {

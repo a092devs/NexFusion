@@ -93,22 +93,22 @@
     <!-- Settings -->
     <string name="settings_updates">Updates</string>
     <string name="setting_notify_app">App update notifications</string>
-    <string name="setting_notify_app_summary">Notify when a new version of NexFusion is released</string>
+    <string name="setting_notify_app_summary">Notify when a new NexFusion release is available</string>
     <string name="setting_notify_patches">Patch update notifications</string>
-    <string name="setting_notify_patches_summary">Notify when an installed patch source releases new bundles</string>
+    <string name="setting_notify_patches_summary">Notify when an enabled source publishes new patch bundles</string>
     <string name="setting_auto_update_patches">Auto-update patch bundles</string>
-    <string name="setting_auto_update_patches_summary">Automatically download and apply patch updates in the background</string>
+    <string name="setting_auto_update_patches_summary">Automatically download and install bundle updates in the background</string>
     <string name="check_for_update_title">Check for updates</string>
     <string name="settings_general">General</string>
     <string name="settings_appearance">Appearance</string>
     <string name="hide_icon_title">Hide launcher icon</string>
-    <string name="hide_icon_summary">Open NexFusion from LSPosed instead</string>
-    <string name="hide_uninstalled_apps_title">Hide uninstalled applications</string>
-    <string name="hide_uninstalled_apps_summary">Only display applications installed on this device on the Home screen</string>
-    <string name="verbose_logging_title">Debug logs</string>
-    <string name="verbose_logging_summary">Record detailed hook and DexKit traces</string>
+    <string name="hide_icon_summary">Launch NexFusion from LSPosed Manager instead</string>
+    <string name="hide_uninstalled_apps_title">Hide uninstalled apps</string>
+    <string name="hide_uninstalled_apps_summary">Only show apps installed on this device</string>
+    <string name="verbose_logging_title">Verbose logging</string>
+    <string name="verbose_logging_summary">Record detailed hook and DexKit diagnostics</string>
     <string name="export_logs_title">Export logs</string>
-    <string name="export_logs_summary">Save logs and diagnostics to a file</string>
+    <string name="export_logs_summary">Save diagnostic logs to a file</string>
     <string name="export_logs_success">Logs exported</string>
     <string name="export_logs_failed">Export failed: %s</string>
     <string name="action_hide_uninstalled">Hide uninstalled apps</string>
@@ -117,25 +117,13 @@
     <string name="bundle_warning_app_update_desc">This bundle was built for NexFusion %s or newer.</string>
     <string name="settings_about">About</string>
     <string name="source_code">Source code</string>
+    <string name="source_code_summary">View project repository on GitHub</string>
     <string name="telegram_channel">Telegram channel</string>
-    <string name="telegram_channel_summary">Follow @nexfusion for release announcements, patch updates, and community support</string>
-    <string name="open_source_license">Open-source licenses</string>
+    <string name="telegram_channel_summary">Follow @nexfusion for releases, patch updates, and support</string>
+    <string name="open_source_license">License</string>
+    <string name="license_summary">GNU General Public License v3.0</string>
 
-    <!-- Update Channels -->
-    <string name="update_channel_title">Update channel</string>
-    <string name="update_channel_summary">Choose whether to receive stable releases or pre-release beta builds</string>
-    <string name="update_channel_stable">Stable</string>
-    <string name="update_channel_stable_summary">Official stable releases tested for regular use</string>
-    <string name="update_channel_beta">Beta</string>
-    <string name="update_channel_beta_summary">Preview pre-release builds and patches for early testing</string>
-
-    <!-- Build Variant -->
-    <string name="update_build_type_title">Build variant</string>
-    <string name="update_build_type_summary">Select whether to download release or debug APKs</string>
     <string name="update_build_type_release">Release</string>
-    <string name="update_build_type_release_summary">Production signed build</string>
-    <string name="update_build_type_debug">Debug</string>
-    <string name="update_build_type_debug_summary">Debug build for testing and development</string>
 
     <!-- Notifications -->
     <string name="channel_app_updates">App updates</string>
@@ -166,7 +154,7 @@
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_amoled">Amoled dark</string>
+    <string name="theme_amoled">AMOLED black</string>
     <string name="theme_style_title">Design system</string>
     <string name="theme_style_material3">Material 3</string>
     <string name="theme_style_miuix">Miuix</string>
@@ -179,13 +167,13 @@
     <string name="color_scheme_indigo">Indigo</string>
     <string name="color_scheme_fuchsia">Fuchsia</string>
     <string name="color_scheme_lime">Lime</string>
-    <string name="miuix_floating_nav_title">Floating bar</string>
-    <string name="miuix_floating_nav_summary">Floating pill navigation bar with fluid spring animation.</string>
+    <string name="miuix_floating_nav_title">Floating navigation bar</string>
+    <string name="miuix_floating_nav_summary">Use a floating pill navigation bar with spring animations</string>
     <string name="miuix_floating_nav_translucent_title">Translucent glass effect</string>
-    <string name="miuix_floating_nav_translucent_summary">Apply translucent glass blur and refraction to the floating bar.</string>
+    <string name="miuix_floating_nav_translucent_summary">Apply a translucent blur effect to the floating navigation bar</string>
     <string name="cache_cleared">Cleared %s of cached files</string>
     <string name="action_clear_cache">Clear cache</string>
-    <string name="action_clear_cache_summary">Frees temporary downloads, update files, and bytecode index (%s occupied)</string>
+    <string name="action_clear_cache_summary">Remove temporary downloads and cached bytecode index (%s used)</string>
     <string name="patches_count">%d patches available</string>
     <string name="search_patches_hint">Search patches…</string>
     <string name="no_patches_found">No matching patches found</string>
@@ -276,10 +264,10 @@
     <string name="error_download_failed">Download failed</string>
     <!-- Backup and Restore -->
     <string name="settings_backup_restore">Backup &amp; Restore</string>
-    <string name="backup_patch_preferences_title">Backup</string>
-    <string name="backup_patch_preferences_summary">Export all configured patch toggles and preferences to a JSON backup file</string>
-    <string name="restore_patch_preferences_title">Restore</string>
-    <string name="restore_patch_preferences_summary">Restore patch toggles and preferences from a backup file</string>
+    <string name="backup_patch_preferences_title">Back up preferences</string>
+    <string name="backup_patch_preferences_summary">Export patch states and preferences to a JSON file</string>
+    <string name="restore_patch_preferences_title">Restore preferences</string>
+    <string name="restore_patch_preferences_summary">Import patch states and preferences from a backup file</string>
     <string name="restore_dialog_title">Restore Patch Preferences</string>
     <string name="restore_dialog_message">Found preferences for %1$d applications (%2$d patch toggles). Do you want to restore them?</string>
     <string name="action_restore">Restore</string>

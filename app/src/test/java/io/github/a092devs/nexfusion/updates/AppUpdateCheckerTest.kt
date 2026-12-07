@@ -2,6 +2,7 @@ package io.github.a092devs.nexfusion.updates
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -65,7 +66,7 @@ class AppUpdateCheckerTest {
     }
 
     @Test
-    fun parseApiResponsePrefersDebugApkWhenRequested() {
+    fun parseApiResponseAlwaysSelectsReleaseApk() {
         val sampleJson = """
 [
   {
@@ -76,23 +77,23 @@ class AppUpdateCheckerTest {
     "html_url": "https://github.com/a092devs/NexFusion/releases/tag/4.0.0",
     "assets": [
       {
-        "name": "NexFusion-4.0.0.apk",
-        "browser_download_url": "https://github.com/a092devs/NexFusion/releases/download/4.0.0/NexFusion-4.0.0.apk"
-      },
-      {
         "name": "NexFusion-4.0.0-debug.apk",
         "browser_download_url": "https://github.com/a092devs/NexFusion/releases/download/4.0.0/NexFusion-4.0.0-debug.apk"
+      },
+      {
+        "name": "NexFusion-4.0.0.apk",
+        "browser_download_url": "https://github.com/a092devs/NexFusion/releases/download/4.0.0/NexFusion-4.0.0.apk"
       }
     ]
   }
 ]
 """.trimIndent()
 
-        val release = AppUpdateChecker.parseApiResponse(sampleJson, buildType = AppSettings.BUILD_TYPE_DEBUG)
+        val release = AppUpdateChecker.parseApiResponse(sampleJson)
         assertNotNull(release)
         assertEquals("4.0.0", release.tag)
         assertEquals(0, release.versionCode)
-        assertEquals("https://github.com/a092devs/NexFusion/releases/download/4.0.0/NexFusion-4.0.0-debug.apk", release.apkUrl)
+        assertEquals("https://github.com/a092devs/NexFusion/releases/download/4.0.0/NexFusion-4.0.0.apk", release.apkUrl)
     }
 
     @Test
@@ -122,5 +123,19 @@ class AppUpdateCheckerTest {
         assertEquals("beta", release.tag)
         assertEquals("49c923b08ab15b4970ec74daef8cbe1fdb57aeae", release.targetCommitish)
         assertTrue(release.publishedAt > 0L)
+    }
+
+    @Test
+    fun debugBuildAlwaysReceivesReleaseUpdate() {
+        val release = AppRelease(
+            tag = "1.0.0",
+            versionCode = 1,
+            notes = "",
+            pageUrl = "https://github.com/a092devs/NexFusion/releases/tag/1.0.0",
+            apkUrl = "https://github.com/a092devs/NexFusion/releases/download/1.0.0/NexFusion-1.0.0.apk",
+        )
+        assertFalse(release.isDebugAsset)
+        assertTrue(release.isAvailable(currentIsDebug = true))
+        assertFalse(release.isAvailable(currentIsDebug = false))
     }
 }

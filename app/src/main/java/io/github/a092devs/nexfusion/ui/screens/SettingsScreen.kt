@@ -50,17 +50,6 @@ import top.yukonga.miuix.kmp.basic.SmallTopAppBar as UnusedMiuixTopAppBar
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
-private val licenses = listOf(
-    Triple("compose-miuix-ui", "Apache License 2.0, YuKongA", "https://github.com/compose-miuix-ui/miuix"),
-    Triple("Morphe Patcher", "GNU General Public License v3.0", "https://github.com/MorpheApp/morphe-patcher"),
-    Triple("DexKit", "LGPL-3.0, LuckyPray", "https://github.com/LuckyPray/DexKit"),
-    Triple("smali / dexlib2", "BSD 3-Clause, Google", "https://github.com/google/smali"),
-    Triple("Kotlin", "Apache License 2.0, JetBrains", "https://kotlinlang.org"),
-    Triple("AndroidX, Jetpack Compose", "Apache License 2.0, Google", "https://developer.android.com/jetpack/androidx"),
-    Triple("libxposed", "Apache License 2.0", "https://github.com/libxposed"),
-    Triple("LSPosed", "GNU General Public License v3.0", "https://github.com/LSPosed/LSPosed"),
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
@@ -75,12 +64,9 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
     var autoUpdatePatches by remember { mutableStateOf(settings.autoUpdatePatches) }
     var iconHidden by remember { mutableStateOf(viewModel.launcherIconHidden) }
     var showThemeDialog by remember { mutableStateOf(false) }
-    var showUpdateChannelDialog by remember { mutableStateOf(false) }
-    var showBuildTypeDialog by remember { mutableStateOf(false) }
     var showThemeStyleDialog by remember { mutableStateOf(false) }
     var showColorSchemeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var showLicenses by remember { mutableStateOf(false) }
     var pendingRestoreBackup by remember { mutableStateOf<PatchBackupData?>(null) }
     val defaultBackupFilename = remember {
         val date = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
@@ -130,16 +116,6 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
         AppSettings.THEME_DARK -> stringResource(R.string.theme_dark)
         AppSettings.THEME_AMOLED -> stringResource(R.string.theme_amoled)
         else -> stringResource(R.string.theme_system)
-    }
-
-    val currentUpdateChannelLabel = when (state.updateChannel) {
-        AppSettings.UPDATE_CHANNEL_BETA -> stringResource(R.string.update_channel_beta)
-        else -> stringResource(R.string.update_channel_stable)
-    }
-
-    val currentBuildTypeLabel = when (state.updateBuildType) {
-        AppSettings.BUILD_TYPE_DEBUG -> stringResource(R.string.update_build_type_debug)
-        else -> stringResource(R.string.update_build_type_release)
     }
 
     val currentThemeStyleLabel = when (state.currentThemeStyle) {
@@ -210,16 +186,6 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                                     viewModel.checkUpdates(userInitiated = true)
                                 }
                             },
-                        )
-                        ArrowPreference(
-                            title = stringResource(R.string.update_channel_title),
-                            summary = currentUpdateChannelLabel,
-                            onClick = { showUpdateChannelDialog = true },
-                        )
-                        ArrowPreference(
-                            title = stringResource(R.string.update_build_type_title),
-                            summary = currentBuildTypeLabel,
-                            onClick = { showBuildTypeDialog = true },
                         )
                         ArrowPreference(
                             title = stringResource(R.string.check_for_update_title),
@@ -325,7 +291,7 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                         )
                         ArrowPreference(
                             title = stringResource(R.string.source_code),
-                            summary = "github.com/${BuildConfig.UPDATE_REPOSITORY}",
+                            summary = stringResource(R.string.source_code_summary),
                             onClick = { openUrl(context, "https://github.com/${BuildConfig.UPDATE_REPOSITORY}") },
                         )
                         ArrowPreference(
@@ -335,7 +301,8 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                         )
                         ArrowPreference(
                             title = stringResource(R.string.open_source_license),
-                            onClick = { showLicenses = true },
+                            summary = stringResource(R.string.license_summary),
+                            onClick = { openUrl(context, "https://github.com/${BuildConfig.UPDATE_REPOSITORY}/blob/main/LICENSE") },
                         )
                     }
                 }
@@ -425,22 +392,6 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                                 viewModel.checkUpdates(userInitiated = true)
                             }
                         },
-                    )
-                }
-                item {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.update_channel_title)) },
-                        supportingContent = { Text(currentUpdateChannelLabel) },
-                        colors = transparent,
-                        modifier = Modifier.clickable { showUpdateChannelDialog = true },
-                    )
-                }
-                item {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.update_build_type_title)) },
-                        supportingContent = { Text(currentBuildTypeLabel) },
-                        colors = transparent,
-                        modifier = Modifier.clickable { showBuildTypeDialog = true },
                     )
                 }
                 item {
@@ -558,7 +509,7 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.source_code)) },
-                        supportingContent = { Text("github.com/${BuildConfig.UPDATE_REPOSITORY}") },
+                        supportingContent = { Text(stringResource(R.string.source_code_summary)) },
                         colors = transparent,
                         modifier = Modifier.clickable { openUrl(context, "https://github.com/${BuildConfig.UPDATE_REPOSITORY}") },
                     )
@@ -574,8 +525,9 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.open_source_license)) },
+                        supportingContent = { Text(stringResource(R.string.license_summary)) },
                         colors = transparent,
-                        modifier = Modifier.clickable { showLicenses = true },
+                        modifier = Modifier.clickable { openUrl(context, "https://github.com/${BuildConfig.UPDATE_REPOSITORY}/blob/main/LICENSE") },
                     )
                 }
                 item {
@@ -588,34 +540,6 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
                 }
             }
         }
-    }
-
-    if (showUpdateChannelDialog) {
-        ThemedRadioDialog(
-            show = true,
-            title = stringResource(R.string.update_channel_title),
-            options = listOf(
-                AppSettings.UPDATE_CHANNEL_STABLE to stringResource(R.string.update_channel_stable),
-                AppSettings.UPDATE_CHANNEL_BETA to stringResource(R.string.update_channel_beta),
-            ),
-            selected = state.updateChannel,
-            onSelect = { viewModel.setUpdateChannel(it) },
-            onDismissRequest = { showUpdateChannelDialog = false },
-        )
-    }
-
-    if (showBuildTypeDialog) {
-        ThemedRadioDialog(
-            show = true,
-            title = stringResource(R.string.update_build_type_title),
-            options = listOf(
-                AppSettings.BUILD_TYPE_RELEASE to stringResource(R.string.update_build_type_release),
-                AppSettings.BUILD_TYPE_DEBUG to stringResource(R.string.update_build_type_debug),
-            ),
-            selected = state.updateBuildType,
-            onSelect = { viewModel.setUpdateBuildType(it) },
-            onDismissRequest = { showBuildTypeDialog = false },
-        )
     }
 
     if (showThemeDialog) {
@@ -688,27 +612,6 @@ fun SettingsScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
             },
             onDismissRequest = { showLanguageDialog = false },
         )
-    }
-
-    if (showLicenses) {
-        ThemedDialog(
-            show = true,
-            title = stringResource(R.string.open_source_license),
-            onDismissRequest = { showLicenses = false },
-            confirmText = stringResource(android.R.string.ok),
-            onConfirm = { showLicenses = false },
-        ) {
-            Column {
-                licenses.forEach { (name, license, url) ->
-                    ListItem(
-                        headlineContent = { Text(name) },
-                        supportingContent = { Text(license) },
-                        colors = transparent,
-                        modifier = Modifier.clickable { openUrl(context, url) },
-                    )
-                }
-            }
-        }
     }
 
     pendingRestoreBackup?.let { backup ->
