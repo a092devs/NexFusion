@@ -130,8 +130,8 @@ The official companion patch repositories are maintained at:
   - 🎥 **Video & Audio:** YouTube, YouTube Music, Spotify
   - 💬 **Social Networks:** Reddit
   - 🛠️ **System, Productivity & Utilities:** Google Photos, Gboard, Gmail, Google App (Discover), Google Maps
-- **`NexFusion-Extras`:** Extended runtime patch distribution covering **22 supported application targets**:
-  - 🎥 **Video, Streaming & Media:** Prime Video, JioHotstar, CapCut, Crunchyroll
+- **`NexFusion-Extras`:** Extended runtime patch distribution covering **21 supported application targets**:
+  - 🎥 **Video, Streaming & Media:** Prime Video, JioHotstar, Crunchyroll
   - 📄 **Productivity, Reading & Utilities:** NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1, Pydroid 3
   - 💬 **Social & Communication:** Instagram, X (Twitter), LinkedIn, Pinterest, Discord, Truecaller, Telegram (+ 21 client variants), WhatsApp, TikTok, TikTok Lite
 
@@ -140,7 +140,7 @@ The official companion patch repositories are maintained at:
 ## 📱 Supported Applications Matrix
 
 <details>
-<summary><b>🎥 Video, Audio & Streaming (7 Targets)</b> — <i>YouTube, YouTube Music, Spotify, Prime Video, JioHotstar, CapCut, Crunchyroll</i></summary>
+<summary><b>🎥 Video, Audio & Streaming (6 Targets)</b> — <i>YouTube, YouTube Music, Spotify, Prime Video, JioHotstar, Crunchyroll</i></summary>
 <br>
 
 | Application | Package Identifier | Key Patch Capabilities |
@@ -150,7 +150,6 @@ The official companion patch repositories are maintained at:
 | **Spotify** | `com.spotify.music` | Disable ad breaks, mute audio ads, hide ad sections/views/upsells, hide Premium tab, show unavailable tracks, sanitize sharing links, fix third-party launcher widgets. |
 | **Prime Video** | `com.amazon.avod.thirdpartyclient` | Skip ads (legacy player & empty ad plan), disable AI (Alexa+ chat & companion mode), block analytics & tracking (Amazon Minerva), disable auto-updates, hide device identifiers. |
 | **JioHotstar** | `in.startv.hotstar` | Premium unlock, remove ads (live ads, SGAI prefetcher, ad-cue processing), enable screenshots, force HDR10, bypass signature check, enable screen mirroring, disable notification prompt. |
-| **CapCut** | `com.lemon.lvoverseas` | Unlock Premium (VIP/Pro subscription gates), remove watermark, bypass signature check, neutralize Play Billing, block telemetry & trackers. |
 | **Crunchyroll** | `com.crunchyroll.crunchyroid` | Picture-in-Picture, ASS subtitle style & margin override, player gestures, playback speed, auto-skip segments, seek interval, aspect mode persistence, orientation lock, keep screen awake, allow screenshots, skip splash. |
 
 </details>
