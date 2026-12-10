@@ -405,32 +405,59 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
 
     private fun collectLogcatLines(): String {
         val sections = mutableListOf<String>()
+        val hasRoot = runShellCommand(arrayOf("su", "-c", "id")) != null
 
-        val lspdLog = runShellCommand(
-            arrayOf(
-                "su",
-                "-c",
-                "ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -n 1 | xargs -r tail -n 1000",
-            ),
-        )
-        if (!lspdLog.isNullOrBlank()) {
-            sections += "--- LSPosed Module Log ---\n$lspdLog"
+        if (hasRoot) {
+            val targetLogs = runShellCommand(
+                arrayOf(
+                    "su",
+                    "-c",
+                    "for f in /data/user/0/*/files/nexfusion/nexfusion.log; do " +
+                        "[ -f \"\$f\" ] && echo \"=== \$f ===\" && tail -n 200 \"\$f\"; " +
+                        "done",
+                ),
+            )
+            if (!targetLogs.isNullOrBlank()) {
+                sections += "--- Target App Patcher Logs ---\n$targetLogs"
+            }
+
+            val lspdLog = runShellCommand(
+                arrayOf(
+                    "su",
+                    "-c",
+                    "for f in /data/adb/lspd/log/modules_*.log /data/adb/lspd/log.old/modules_*.log; do " +
+                        "[ -f \"\$f\" ] && echo \"=== \$f ===\" && tail -n 500 \"\$f\"; " +
+                        "done",
+                ),
+            )
+            if (!lspdLog.isNullOrBlank()) {
+                sections += "--- LSPosed Module Log ---\n$lspdLog"
+            }
         }
 
-        val logcatCommands = listOf(
-            arrayOf("su", "-c", "logcat -d -v time -t 1500 -s NexFusion:V Xposed:V LSPosed-Bridge:V AndroidRuntime:E"),
-            arrayOf("logcat", "-d", "-v", "time", "-t", "1500", "-s", "NexFusion:V", "Xposed:V", "LSPosed-Bridge:V", "AndroidRuntime:E"),
+        val logcatCommands = listOfNotNull(
+            if (hasRoot) {
+                arrayOf("su", "-c", "logcat -d -v time -s NexFusion:V Xposed:V LSPosed-Bridge:V AndroidRuntime:E")
+            } else {
+                null
+            },
+            arrayOf("logcat", "-d", "-v", "time", "-s", "NexFusion:V", "Xposed:V", "LSPosed-Bridge:V", "AndroidRuntime:E"),
         )
         for (cmd in logcatCommands) {
             val out = runShellCommand(cmd)
-            if (!out.isNullOrBlank() && out.lines().size > 1) {
-                sections += "--- Logcat ---\n$out"
-                break
+            if (!out.isNullOrBlank()) {
+                val filtered = out.lines().filterNot { it.startsWith("--------- beginning of ") }
+                if (filtered.isNotEmpty()) {
+                    sections += "--- Logcat ---\n${filtered.takeLast(1500).joinToString("\n")}"
+                    break
+                }
             }
         }
 
         return if (sections.isNotEmpty()) {
             sections.joinToString("\n\n")
+        } else if (!hasRoot) {
+            "(No logs captured: NexFusion Manager does not have root access, so Android blocks reading target app logs and system logcat. Grant root to NexFusion Manager or export logs directly from LSPosed Manager.)"
         } else {
             "(No NexFusion or LSPosed log lines found)"
         }

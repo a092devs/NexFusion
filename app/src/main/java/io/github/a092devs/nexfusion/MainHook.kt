@@ -102,6 +102,14 @@ class MainHook : XposedModule() {
                 runCatching { it.getBoolean(PrefKeys.VERBOSE_LOGGING, false) }.getOrDefault(false)
             } ?: false
             PatcherLog.verbose = BuildConfig.DEBUG || verbosePref
+            runCatching {
+                val logDir = runCatching { File(app.filesDir, "nexfusion").apply { mkdirs() } }
+                    .getOrNull()?.takeIf { it.exists() && it.canWrite() }
+                    ?: if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                        File(app.createDeviceProtectedStorageContext()?.filesDir, "nexfusion").apply { mkdirs() }
+                    } else null
+                if (logDir != null) PatcherLog.initFileLogging(File(logDir, "nexfusion.log"))
+            }
 
             val session = PatchSession(app, param, this, BuildConfig.COMMIT_HASH, BuildConfig.DEBUG)
             val loaded = matchingBundles.mapNotNull { bundle ->
@@ -150,7 +158,7 @@ class MainHook : XposedModule() {
         if (activeBundles.isNotEmpty()) {
             dir.listFiles()?.forEach { file ->
                 // Bundle APKs and the dex files remapped from them start with the bundle's file name.
-                if (activeBundles.none { file.name.startsWith(it.fileName) } || file.name.endsWith(".tmp")) file.delete()
+                if (file.name != "nexfusion.log" && (activeBundles.none { file.name.startsWith(it.fileName) } || file.name.endsWith(".tmp"))) file.delete()
             }
         }
 

@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.28
+
+- Fixed **Export Logs** often coming out empty when system logs roll over too quickly.
+- Added persistent per-app patcher logs so exported diagnostics capture full error details and stack traces.
+- Improved log export to reliably include LSPosed logs and clearly note if root access is needed to read app logs.
+
 ## 5.1.27
 
 - Added over-the-air language updates so new translations and improvements are delivered automatically without needing an app update.
