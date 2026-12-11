@@ -254,12 +254,23 @@ object BundleClassLoader {
         entryClass: String,
         parent: ClassLoader,
         prependedDex: File? = null,
+        hostClassLoader: ClassLoader? = null,
     ): Pair<ClassLoader, List<AppPatchInfo>> {
         // Android 14+ refuses to load writable dex files.
         apk.setReadOnly()
         prependedDex?.setReadOnly()
         val path = listOfNotNull(prependedDex, apk).joinToString(File.pathSeparator) { it.path }
-        val loader = PathClassLoader(path, parent)
+        val loader = if (hostClassLoader != null) {
+            object : PathClassLoader(path, parent) {
+                override fun findClass(name: String): Class<*> = try {
+                    super.findClass(name)
+                } catch (e: ClassNotFoundException) {
+                    hostClassLoader.loadClass(name)
+                }
+            }
+        } else {
+            PathClassLoader(path, parent)
+        }
         android.util.Log.d("NexFusionDebug", "BundleClassLoader.load: apk=$apk entryClass=$entryClass prependedDex=$prependedDex")
         var fallbackApps: List<AppPatchInfo>? = null
         val targetClass = if (prependedDex != null && entryClass.startsWith("io.github.nexfusion.")) {

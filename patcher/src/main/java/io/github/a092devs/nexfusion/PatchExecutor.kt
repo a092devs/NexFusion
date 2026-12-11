@@ -49,12 +49,16 @@ open class Patch(
 abstract class IHook(val xposed: XposedInterface) : XposedInterface by xposed {
     abstract val classLoader: ClassLoader
 
+    open fun onHookRegistered() {}
+
     fun DexMethod.hookMethod(callback: XC_MethodHook) {
         toMember().hookMethod(callback)
+        onHookRegistered()
     }
 
     fun DexMethod.hookMethod(block: HookDsl<IHookCallback>.() -> Unit) {
         toMember().hookMethod(block)
+        onHookRegistered()
     }
 
     fun DexClass.toClass() = getInstance(classLoader)
@@ -101,6 +105,31 @@ class DependedHookFailedException(
 class FingerprintNotFoundException(key: String, cause: Throwable? = null) :
     Exception("Fingerprint $key not found", cause)
 
+enum class PatchStatus {
+    APPLIED,
+    PARTIAL,
+    FAILED,
+    UNSUPPORTED,
+    SKIPPED,
+    DISABLED,
+}
+
+data class PatchOutcome(
+    val name: String,
+    val bundleName: String,
+    val status: PatchStatus,
+    val details: List<String> = emptyList(),
+    val hooksRegistered: Int = 0,
+)
+
+internal class PatchTracker {
+    val missingFingerprints = linkedSetOf<String>()
+    val partialReasons = linkedSetOf<String>()
+    var unsupportedReason: String? = null
+    var skippedReason: String? = null
+    var hooksRegistered: Int = 0
+}
+
 /**
  * Applies the patches of one [PatchBundle] to the hooked app.
  *
@@ -134,6 +163,30 @@ open class PatchExecutor(
 
     private val appliedPatches = mutableSetOf<Patch>()
     internal val failedPatches = mutableListOf<Patch>()
+    internal val patchOutcomes = mutableListOf<PatchOutcome>()
+    private val trackerStack = ArrayDeque<PatchTracker>()
+
+    private fun currentTracker(): PatchTracker? = trackerStack.lastOrNull()
+
+    fun reportHookRegistered() {
+        currentTracker()?.let { it.hooksRegistered++ }
+    }
+
+    override fun onHookRegistered() {
+        reportHookRegistered()
+    }
+
+    fun reportPartial(reason: String) {
+        currentTracker()?.partialReasons?.add(reason)
+    }
+
+    fun reportUnsupported(reason: String) {
+        currentTracker()?.unsupportedReason = reason
+    }
+
+    fun reportSkipped(reason: String) {
+        currentTracker()?.skippedReason = reason
+    }
 
     internal fun executePatches(patches: Array<Patch>) {
         val remoteAll: Map<String, *>? = runCatching { patchPreferences?.all }.getOrNull()
@@ -165,6 +218,7 @@ open class PatchExecutor(
             }.getOrNull() ?: (localAll?.get(prefKey) as? Boolean) ?: hook.use
 
             if (!isEnabled) {
+                patchOutcomes += PatchOutcome(hook.name, bundle.name, PatchStatus.DISABLED)
                 PatcherLog.state { "${bundle.id}: patch '${hook.name}' is DISABLED by user preference" }
                 return@forEach
             }
@@ -172,25 +226,69 @@ open class PatchExecutor(
             // Multi-source conflict prevention: skip duplicates already applied in this session
             if (hook.name.isNotEmpty() && !hook.name.startsWith("<")) {
                 if (sessionAppliedPatches != null && sessionAppliedPatches.contains(hook.name)) {
+                    patchOutcomes += PatchOutcome(hook.name, bundle.name, PatchStatus.SKIPPED, listOf("duplicate"))
                     PatcherLog.info { "Duplicate patch '${hook.name}' from bundle '${bundle.name}' skipped (already applied by prior bundle)" }
                     return@forEach
                 }
             }
 
             val patchStartTime = System.currentTimeMillis()
-            runCatching { hook.run(this) }.onFailure { err ->
+            val tracker = PatchTracker()
+            trackerStack.addLast(tracker)
+            val result = try {
+                runCatching { hook.run(this) }
+            } finally {
+                trackerStack.removeLastOrNull()
+            }
+            result.onFailure { err ->
                 val duration = System.currentTimeMillis() - patchStartTime
+                val details = (tracker.missingFingerprints + tracker.partialReasons + listOfNotNull(err.message ?: err.javaClass.simpleName)).distinct()
                 PatcherLog.error(err) {
-                    "${bundle.id}: patch '${hook.name}' failed in ${duration}ms: ${err.message ?: err.javaClass.simpleName}"
+                    "${bundle.id}: patch '${hook.name}' FAILED in ${duration}ms: ${err.message ?: err.javaClass.simpleName}"
                 }
                 failedPatches.add(hook)
+                patchOutcomes += PatchOutcome(hook.name, bundle.name, PatchStatus.FAILED, details, tracker.hooksRegistered)
             }.onSuccess {
                 val duration = System.currentTimeMillis() - patchStartTime
+                val missing = tracker.missingFingerprints.toList()
+                val partials = tracker.partialReasons.toList()
+                val status = when {
+                    tracker.unsupportedReason != null -> PatchStatus.UNSUPPORTED
+                    tracker.skippedReason != null -> PatchStatus.SKIPPED
+                    missing.isNotEmpty() || partials.isNotEmpty() -> {
+                        if (tracker.hooksRegistered == 0 && hook.name.isNotEmpty() && !hook.name.startsWith("<")) {
+                            PatchStatus.UNSUPPORTED
+                        } else {
+                            PatchStatus.PARTIAL
+                        }
+                    }
+                    else -> PatchStatus.APPLIED
+                }
+                val details = buildList {
+                    tracker.unsupportedReason?.let { add(it) }
+                    tracker.skippedReason?.let { add(it) }
+                    missing.forEach { add("missing:$it") }
+                    addAll(partials)
+                }
+                patchOutcomes += PatchOutcome(hook.name, bundle.name, status, details, tracker.hooksRegistered)
                 appliedPatches.add(hook)
                 if (hook.name.isNotEmpty() && !hook.name.startsWith("<")) {
                     sessionAppliedPatches?.add(hook.name)
                 }
-                PatcherLog.state { "${bundle.id}: applied patch '${hook.name}' in ${duration}ms" }
+                when (status) {
+                    PatchStatus.PARTIAL -> PatcherLog.warn {
+                        "${bundle.id}: patch '${hook.name}' PARTIAL in ${duration}ms (${details.joinToString()})"
+                    }
+                    PatchStatus.UNSUPPORTED -> PatcherLog.warn {
+                        "${bundle.id}: patch '${hook.name}' UNSUPPORTED in ${duration}ms (${details.joinToString()})"
+                    }
+                    PatchStatus.SKIPPED -> PatcherLog.info {
+                        "${bundle.id}: patch '${hook.name}' SKIPPED in ${duration}ms (${details.joinToString()})"
+                    }
+                    else -> PatcherLog.state {
+                        "${bundle.id}: applied patch '${hook.name}' in ${duration}ms"
+                    }
+                }
             }
         }
         if (hasLocalEdits) {
@@ -308,6 +406,7 @@ open class PatchExecutor(
                 funcFunc()
             } catch (e: Exception) {
                 val dt = System.currentTimeMillis() - start
+                currentTracker()?.missingFingerprints?.add(key)
                 PatcherLog.error(e) { "Fingerprint $key not found in ${dt}ms" }
                 throw FingerprintNotFoundException(key, e)
             }
@@ -332,6 +431,7 @@ open class PatchExecutor(
                     PatcherLog.info { "$key Matches: ${it.joinToString { serializer(it) }}" }
                 }
             } catch (e: Exception) {
+                currentTracker()?.missingFingerprints?.add(key)
                 PatcherLog.warn(e) { "Fingerprint $key Not Found" }
                 emptyList()
             }

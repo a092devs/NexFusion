@@ -109,6 +109,7 @@ open class PatchSession(
 ) {
     private val cache = SharedPrefCache(app)
     private val failedPatches = mutableListOf<String>()
+    private val allOutcomes = mutableListOf<PatchOutcome>()
     private val appVersion by lazy { readAppVersion() }
     private val sessionAppliedPatches = mutableSetOf<String>()
 
@@ -157,6 +158,7 @@ open class PatchSession(
                 executor.closeDexKit()
             }
             executor.failedPatches.mapTo(failedPatches) { "${it.name} (${bundle.name})" }
+            allOutcomes += executor.patchOutcomes
         }
         PatcherLog.state { "${lpparam.packageName}: applied ${bundle.id} in ${time}ms" }
     }
@@ -179,7 +181,7 @@ open class PatchSession(
             val previous = cache.getString(PrefKeys.FAILED_PATCHES, null)
             if (signature != previous) {
                 cache.putString(PrefKeys.FAILED_PATCHES, signature)
-                showToast("Error while applying the following patches:\n$signature")
+                showToast("Patch error (${lpparam.packageName}): $signature")
             }
         } else {
             if (cache.getString(PrefKeys.FAILED_PATCHES, null)?.isNotEmpty() == true) {
@@ -189,10 +191,30 @@ open class PatchSession(
                 XposedBridge.log("${lpparam.packageName} version: $appVersion: patches applied successfully")
             }
         }
+        val appliedCount = allOutcomes.count { it.status == PatchStatus.APPLIED }
+        val partialOutcomes = allOutcomes.filter { it.status == PatchStatus.PARTIAL }
+        val unsupportedOutcomes = allOutcomes.filter { it.status == PatchStatus.UNSUPPORTED }
+        val skippedCount = allOutcomes.count { it.status == PatchStatus.SKIPPED }
+        val disabledCount = allOutcomes.count { it.status == PatchStatus.DISABLED }
+
+        val failedOutcomes = allOutcomes.filter { it.status == PatchStatus.FAILED }
+        if (failedOutcomes.isNotEmpty()) {
+            val summary = failedOutcomes.joinToString("; ") { "${it.name}(${it.details.joinToString(",")})" }
+            PatcherLog.error { "[Failed] pkg=${lpparam.packageName} count=${failedOutcomes.size}: $summary" }
+        }
+        if (partialOutcomes.isNotEmpty()) {
+            val summary = partialOutcomes.joinToString("; ") { "${it.name}(${it.details.joinToString(",")})" }
+            PatcherLog.warn { "[Partial] pkg=${lpparam.packageName} count=${partialOutcomes.size}: $summary" }
+        }
+        if (unsupportedOutcomes.isNotEmpty()) {
+            val summary = unsupportedOutcomes.joinToString("; ") { "${it.name}(${it.details.joinToString(",")})" }
+            PatcherLog.warn { "[Unsupported] pkg=${lpparam.packageName} count=${unsupportedOutcomes.size}: $summary" }
+        }
         PatcherLog.state {
             "[Process] pkg=${lpparam.packageName} ver=${appVersion ?: "unknown"} " +
                 "sdk=${Build.VERSION.SDK_INT} fw=${xposed.frameworkName} ${xposed.frameworkVersion} " +
-                "applied=${sessionAppliedPatches.size} failed=${failedPatches.size}"
+                "applied=$appliedCount partial=${partialOutcomes.size} failed=${failedPatches.size} " +
+                "unsupported=${unsupportedOutcomes.size} skipped=$skippedCount disabled=$disabledCount"
         }
         cache.saveCache()
     }

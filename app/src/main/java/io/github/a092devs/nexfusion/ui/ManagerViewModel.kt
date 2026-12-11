@@ -412,7 +412,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 arrayOf(
                     "su",
                     "-c",
-                    "for f in /data/user/0/*/files/nexfusion/nexfusion.log; do " +
+                    "for f in /data/user/0/*/files/nexfusion/nexfusion.log /data/user_de/0/*/files/nexfusion/nexfusion.log; do " +
                         "[ -f \"\$f\" ] && echo \"=== \$f ===\" && tail -n 200 \"\$f\"; " +
                         "done",
                 ),
@@ -425,7 +425,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 arrayOf(
                     "su",
                     "-c",
-                    "for f in /data/adb/lspd/log/modules_*.log /data/adb/lspd/log.old/modules_*.log; do " +
+                    "for f in /data/adb/lspd/log/modules_*.log /data/adb/lspd/log.old/modules_*.log /data/adb/lspd/log/all.log /data/adb/lspd/log/verbose_*.log; do " +
                         "[ -f \"\$f\" ] && echo \"=== \$f ===\" && tail -n 500 \"\$f\"; " +
                         "done",
                 ),
@@ -448,7 +448,8 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             if (!out.isNullOrBlank()) {
                 val filtered = out.lines().filterNot { it.startsWith("--------- beginning of ") }
                 if (filtered.isNotEmpty()) {
-                    sections += "--- Logcat ---\n${filtered.takeLast(1500).joinToString("\n")}"
+                    val note = if (!hasRoot) " (non-root: target app & LSPosed logs omitted)" else ""
+                    sections += "--- Logcat$note ---\n${filtered.takeLast(1500).joinToString("\n")}"
                     break
                 }
             }

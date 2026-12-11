@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.29
+
+- Fixed patch error popups getting cut off so you can see which patch failed.
+- Improved patch status reporting so partial, skipped, and unsupported patches are tracked accurately instead of all showing as applied.
+- Fixed an app compatibility issue that could cause crashes in apps like Reddit.
+
 ## 5.1.28
 
 - Fixed **Export Logs** often coming out empty when system logs roll over too quickly.

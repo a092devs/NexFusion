@@ -191,7 +191,7 @@ class MainHook : XposedModule() {
 
         val manifest = BundleManifest.read(app.packageManager, apk)
         val (classLoader, apps) = BundleClassLoader.load(
-            apk, manifest.entryClass, bundleParentClassLoader, remappedDex(dir, apk)
+            apk, manifest.entryClass, bundleParentClassLoader, remappedDex(dir, apk), app.classLoader
         )
         val patches = apps.filter { it.packageName == app.packageName }
             .flatMap { it.patches.asList() }.toTypedArray()
