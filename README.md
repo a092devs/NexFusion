@@ -69,12 +69,13 @@
 ### NexFusion Extras (`a092devs/NexFusion-Extras`)
 
 <details>
-<summary><b>Social & Messaging (9 App Families)</b> — <i>WhatsApp, WhatsApp Business, Discord, Instagram, X, LinkedIn, Pinterest, TikTok, TikTok Lite, Truecaller</i></summary>
+<summary><b>Social & Messaging (10 App Families)</b> — <i>WhatsApp, WhatsApp Business, Telegram, Discord, Instagram, X, LinkedIn, Pinterest, TikTok, TikTok Lite, Truecaller</i></summary>
 <br>
 
 | App | Package | What's Included |
 |---|---|---|
 | **WhatsApp** | `com.whatsapp` / `com.whatsapp.w4b` | In-app NexFusion settings, Ghost mode, freeze last seen, anti-revoke messages/statuses, edited message history, view-once & status downloader, call blocker, custom theming & adjustable floating bar |
+| **Telegram** | `org.telegram.messenger` *(+ supported clients)* | Ghost mode, anti-delete messages, bypass restricted content & screenshots, hide ads & sponsored messages |
 | **Discord** | `com.discord` | **Valenced** loader for newer Discord versions, live plugin installation, **Themes**, and plugin repositories |
 | **Instagram** | `com.instagram.android` | Download posts/Reels/Stories/Highlights, hide ads, anonymous Story/DM/Live viewing, clean share links, Ghost mode |
 | **X (Twitter)** | `com.twitter.android` | Hide promoted posts/ads, video & GIF download, clean share links, hide Premium upsells |
@@ -87,17 +88,19 @@
 </details>
 
 <details>
-<summary><b>Streaming & Video (1 App)</b> — <i>Crunchyroll</i></summary>
+<summary><b>Streaming & Video (3 Apps)</b> — <i>Crunchyroll, Amazon Prime Video, JioHotstar</i></summary>
 <br>
 
 | App | Package | What's Included |
 |---|---|---|
 | **Crunchyroll** | `com.crunchyroll.crunchyroid` | Picture-in-Picture, custom subtitle styles, auto-skip segments, player gestures, allow screenshots |
+| **Amazon Prime Video** | `com.amazon.avod.thirdpartyclient` | Skip ads, intros, and recaps; allow screenshots |
+| **JioHotstar** | `in.startv.hotstar` | Hide ads, unlock Premium/VIP UI, disable analytics, bypass security/proxy checks |
 
 </details>
 
 <details>
-<summary><b>Utilities & Productivity (8 Apps)</b> — <i>NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1, Pydroid 3</i></summary>
+<summary><b>Utilities, Productivity & Sports (9 Apps)</b> — <i>NokoPrint, WPS Office, ReadEra, Adobe Scan, 1DM, Proton VPN, 1.1.1.1, Pydroid 3, SofaScore</i></summary>
 <br>
 
 | App | Package | What's Included |
@@ -110,6 +113,7 @@
 | **Proton VPN** | `ch.protonvpn.android` | Hide upgrade prompts, unlock NetShield toggles, Guest mode |
 | **1.1.1.1** | `com.cloudflare.onedotonedotonedotone` | Spoof WARP+ Unlimited UI, disable telemetry, optional SSL pinning bypass |
 | **Pydroid 3** | `ru.iiec.pydroid3` | Unlock Premium features, AMOLED dark theme |
+| **SofaScore** | `com.sofascore.results` | Remove ads, unlock VIP/Pro features, customize feed & layout |
 
 </details>
 
