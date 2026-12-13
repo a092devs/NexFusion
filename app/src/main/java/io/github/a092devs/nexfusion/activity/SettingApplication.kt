@@ -49,7 +49,11 @@ class SettingApplication : Application(), XposedServiceHelper.OnServiceListener 
     }
 
     override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(io.github.a092devs.nexfusion.core.AppLocale.wrap(base))
+        // Keep the real ContextImpl as Application's base context.
+        // Android 17's ActivityThread.handleReceiver casts app.getBaseContext() to ContextImpl,
+        // so wrapping it here with ContextWrapper crashes BroadcastReceivers (e.g. WorkManager).
+        // UI localization continues to wrap Activity/string contexts via AppLocale.wrap.
+        super.attachBaseContext(base)
     }
 
     override fun onCreate() {
