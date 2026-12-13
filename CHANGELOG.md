@@ -5,6 +5,10 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.30
+
+- Fixed a background crash that could prevent scheduled update checks from running reliably.
+
 ## 5.1.29
 
 - Fixed patch error popups getting cut off so you can see which patch failed.
