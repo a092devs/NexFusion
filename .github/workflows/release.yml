@@ -230,7 +230,7 @@ jobs:
 
                   {
                     printf '\n\n---\n'
-                    printf 'ðŸ“¢ Telegram Channel: [@nexfusion](https://t.me/nexfusion)\n'
+                    printf '📢 Telegram Channel: [@nexfusion](https://t.me/nexfusion)\n'
                   } >> release-notes.md
 
             - name: Create release

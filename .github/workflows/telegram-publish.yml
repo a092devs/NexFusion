@@ -67,7 +67,7 @@ jobs:
 
                   notes = re.sub(r"<!--.*?-->", "", notes, flags=re.S).strip()
                   notes = re.split(r"(?m)^#{1,6}\s+Compatibility\b", notes, maxsplit=1)[0].strip()
-                  notes = re.sub(r"(?ms)\n*---\n*📢\s*Telegram Channel:.*$", "", notes).strip()
+                  notes = re.sub(r"(?ms)\n*---\n*[^\n]*Telegram Channel:.*$", "", notes).strip()
 
                   def format_line(raw_line: str) -> str:
                       m_hdr = re.match(r"^#{1,6}\s+(.+)$", raw_line)
@@ -80,6 +80,7 @@ jobs:
                       esc = re.sub(r"^\s*[-*]\s+", "• ", esc)
                       esc = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc)
                       esc = re.sub(r"`([^`]+)`", r"<code>\1</code>", esc)
+                      esc = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r'<a href="\2">\1</a>', esc)
                       return esc
 
                   formatted_lines = []
