@@ -247,6 +247,7 @@ private fun AppCardDetails(
 
         val isUpdatedPastRecommended = app.isInstalled &&
             !app.isExcluded &&
+            app.compatibility is CompatibilityStatus.CompatibleUntested &&
             app.recommendedVersion != null &&
             app.installedVersionName != null &&
             VersionComparator.compare(app.installedVersionName, app.recommendedVersion) > 0
@@ -357,7 +358,7 @@ fun CompatibilityChip(status: CompatibilityStatus) {
         )
 
         is CompatibilityStatus.CompatibleUntested -> StatusChip(
-            label = stringResource(R.string.status_untested, status.installedVersion),
+            label = stringResource(R.string.status_untested),
             icon = Icons.AutoMirrored.Rounded.HelpOutline,
             containerColor = if (isDark) Color(0xFFF59E0B).copy(alpha = 0.22f) else Color(0xFFF59E0B).copy(alpha = 0.14f),
             contentColor = if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E),

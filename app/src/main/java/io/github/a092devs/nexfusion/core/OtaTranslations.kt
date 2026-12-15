@@ -104,9 +104,18 @@ object OtaTranslations {
         return parsed
     }
 
+    private fun apkLastUpdateTime(context: Context): Long = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    }.getOrDefault(0L)
+
     private fun loadCachedLanguage(context: Context, language: String): Map<String, String> {
         val file = languageFile(context, language)
         if (!file.exists()) {
+            stringCache[language] = emptyMap()
+            return emptyMap()
+        }
+        if (file.lastModified() < apkLastUpdateTime(context)) {
+            runCatching { file.delete() }
             stringCache[language] = emptyMap()
             return emptyMap()
         }

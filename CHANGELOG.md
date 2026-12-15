@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.31
+
+- Renamed compatibility status labels to **Recommended**, **Experimental**, and **Untested** for clearer version statuses at a glance.
+- Updated the version warning wording to **Newer than recommended** and stopped showing it on apps running an officially listed experimental version.
+- Cleared outdated cached UI text overlays automatically on app updates so updated labels appear immediately.
+
 ## 5.1.30
 
 - Fixed a background crash that could prevent scheduled update checks from running reliably.

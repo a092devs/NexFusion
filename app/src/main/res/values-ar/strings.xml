@@ -135,9 +135,9 @@
     <string name="notification_patches_auto_updated_text">تم التحديث في الخلفية: %s</string>
 
     <!-- Compatibility Statuses & Redesign -->
-    <string name="status_compatible">متوافق</string>
-    <string name="status_compatible_experimental">متوافق (تجريبي)</string>
-    <string name="status_untested">غير مختبَر (v%s)</string>
+    <string name="status_compatible">موصى به</string>
+    <string name="status_compatible_experimental">تجريبي</string>
+    <string name="status_untested">غير مختبَر</string>
     <string name="status_dynamic">ديناميكي</string>
     <string name="status_incompatible">غير متوافق</string>
     <string name="status_missing_bundle">الحزمة مفقودة</string>
@@ -281,7 +281,7 @@
     <string name="badge_dual_app_count">مزدوج ×%d</string>
     <string name="stale_scope_dialog_title">إزالة التطبيقات غير المدعومة من النطاق</string>
     <string name="stale_scope_dialog_message">لم تعد هذه التطبيقات مدعومة أو تم استبعادها، وتعذّرت إزالتها من نطاق LSPosed تلقائياً. يرجى إلغاء تحديدها يدوياً في LSPosed:\n\n%s</string>
-    <string name="app_updated_warning">تم التحديث بعد الإصدار المختبَر v%s — قد تتعطل التصحيحات</string>
+    <string name="app_updated_warning">أحدث من الإصدار الموصى به v%s — قد تتعطل التصحيحات</string>
     <string name="matched_patches_preview">المطابقات: %s</string>
     <string name="matched_patches_more">المطابقات: %1$s +%2$d أخرى</string>
     <string name="no_patches_for_app_title">لا توجد تصحيحات متاحة</string>

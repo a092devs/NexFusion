@@ -129,9 +129,9 @@
     <string name="notification_patches_auto_updated_text">已在后台更新：%s</string>
 
     <!-- Compatibility Statuses & Redesign -->
-    <string name="status_compatible">兼容</string>
-    <string name="status_compatible_experimental">兼容（实验性）</string>
-    <string name="status_untested">未测试（v%s）</string>
+    <string name="status_compatible">推荐版本</string>
+    <string name="status_compatible_experimental">实验性</string>
+    <string name="status_untested">未测试</string>
     <string name="status_dynamic">动态</string>
     <string name="status_incompatible">不兼容</string>
     <string name="status_missing_bundle">缺少补丁包</string>
@@ -282,7 +282,7 @@
     <string name="sort_disabled_first">已禁用优先</string>
     <string name="sort_name_asc">A 到 Z</string>
     <string name="sort_name_desc">Z 到 A</string>
-    <string name="app_updated_warning">应用已更新至已测试版本 v%s 之上，部分补丁可能会失效</string>
+    <string name="app_updated_warning">高于推荐版本 v%s — 部分补丁可能会失效</string>
     <string name="matched_patches_preview">匹配补丁：%s</string>
     <string name="matched_patches_more">匹配补丁：%1$s 等共 +%2$d 项</string>
     <string name="no_patches_for_app_title">暂无可用补丁</string>

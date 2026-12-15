@@ -135,9 +135,9 @@
     <string name="notification_patches_auto_updated_text">Updated in background: %s</string>
 
     <!-- Compatibility Statuses & Redesign -->
-    <string name="status_compatible">Compatible</string>
-    <string name="status_compatible_experimental">Compatible (Exp)</string>
-    <string name="status_untested">Untested (v%s)</string>
+    <string name="status_compatible">Recommended</string>
+    <string name="status_compatible_experimental">Experimental</string>
+    <string name="status_untested">Untested</string>
     <string name="status_dynamic">Dynamic</string>
     <string name="status_incompatible">Incompatible</string>
     <string name="status_missing_bundle">Missing Bundle</string>
@@ -281,7 +281,7 @@
     <string name="badge_dual_app_count">Dual ×%d</string>
     <string name="stale_scope_dialog_title">Remove Unsupported Apps from Scope</string>
     <string name="stale_scope_dialog_message">These apps are no longer supported or have been excluded, and could not be removed from LSPosed scope automatically. Please uncheck them manually in LSPosed:\n\n%s</string>
-    <string name="app_updated_warning">Updated past tested v%s — patches may break</string>
+    <string name="app_updated_warning">Newer than recommended v%s — patches may break</string>
     <string name="matched_patches_preview">Matches: %s</string>
     <string name="matched_patches_more">Matches: %1$s +%2$d more</string>
     <string name="no_patches_for_app_title">No patches available</string>

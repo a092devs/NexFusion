@@ -136,9 +136,9 @@
     <string name="notification_patches_auto_updated_text">बैकग्राउंड में अपडेट हुए: %s</string>
 
     <!-- Compatibility Statuses & Redesign -->
-    <string name="status_compatible">कम्पैटिबल</string>
-    <string name="status_compatible_experimental">कम्पैटिबल (Exp)</string>
-    <string name="status_untested">टेस्ट नहीं हुआ (v%s)</string>
+    <string name="status_compatible">अनुशंसित</string>
+    <string name="status_compatible_experimental">प्रयोगात्मक</string>
+    <string name="status_untested">टेस्ट नहीं हुआ</string>
     <string name="status_dynamic">डायनामिक</string>
     <string name="status_incompatible">कम्पैटिबल नहीं</string>
     <string name="status_missing_bundle">बंडल नहीं है</string>
@@ -282,7 +282,7 @@
     <string name="badge_dual_app_count">डुअल ×%d</string>
     <string name="stale_scope_dialog_title">अनसपोर्टेड ऐप्स को स्कोप से हटाएं</string>
     <string name="stale_scope_dialog_message">ये ऐप्स अब सपोर्टेड नहीं हैं या हटा दिए गए हैं, और इन्हें LSPosed स्कोप से अपने-आप नहीं हटाया जा सका। कृपया LSPosed में जाकर इन्हें मैन्युअल रूप से अनचेक करें:\n\n%s</string>
-    <string name="app_updated_warning">टेस्ट किए गए v%s से नए वर्ज़न पर अपडेट हुआ — पैच टूट सकते हैं</string>
+    <string name="app_updated_warning">अनुशंसित v%s से नया वर्ज़न — पैच टूट सकते हैं</string>
     <string name="matched_patches_preview">मैच: %s</string>
     <string name="matched_patches_more">मैच: %1$s +%2$d और</string>
     <string name="no_patches_for_app_title">कोई पैच उपलब्ध नहीं</string>
