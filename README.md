@@ -4,6 +4,7 @@
   <p><strong>Apply patches to your favorite Android apps without modifying or reinstalling them.</strong></p>
   <p>
     <a href="https://github.com/a092devs/NexFusion/releases"><img src="https://img.shields.io/github/v/release/a092devs/NexFusion?style=flat&color=1f6feb&labelColor=21262d&logo=github&label=Release" alt="Latest Release" /></a>
+    <a href="https://github.com/a092devs/NexFusion/releases"><img src="https://img.shields.io/github/downloads/a092devs/NexFusion/total?style=flat&color=238636&labelColor=21262d&logo=github&label=Downloads" alt="Total Downloads" /></a>
     <img src="https://img.shields.io/badge/Android-8.1%2B-238636?style=flat&labelColor=21262d&logo=android&logoColor=white" alt="Android 8.1+" />
     <img src="https://img.shields.io/badge/Requires-Root%20%2B%20LSPosed-8957e5?style=flat&labelColor=21262d" alt="Requires Root + LSPosed" />
     <a href="https://t.me/NexFusion"><img src="https://img.shields.io/badge/Telegram%20Channel-@NexFusion-2f81f7?style=flat&labelColor=21262d&logo=telegram&logoColor=white" alt="Telegram Channel" /></a>
