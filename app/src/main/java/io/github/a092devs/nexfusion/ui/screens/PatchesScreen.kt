@@ -98,6 +98,12 @@ fun PatchesScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
     )
 }
 
+private val NXB_MIME_TYPES = arrayOf(
+    "application/octet-stream",
+    "application/zip",
+    "application/x-zip-compressed",
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatchesContent(
@@ -319,7 +325,7 @@ fun PatchesContent(
                                 ThemedMenuItem(
                                     label = stringResource(R.string.import_bundle_title),
                                     icon = icons.bundle,
-                                    onClick = { importer.launch(arrayOf("*/*")) },
+                                    onClick = { importer.launch(NXB_MIME_TYPES) },
                                 ),
                             ),
                         )
@@ -360,7 +366,7 @@ fun PatchesContent(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.import_bundle_title)) },
                                 leadingIcon = { Icon(icons.bundle, contentDescription = null) },
-                                onClick = { menu = false; importer.launch(arrayOf("*/*")) },
+                                onClick = { menu = false; importer.launch(NXB_MIME_TYPES) },
                             )
                         }
                     },

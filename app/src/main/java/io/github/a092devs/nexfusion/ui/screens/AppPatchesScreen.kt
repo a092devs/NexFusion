@@ -438,7 +438,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                     }
 
                     item {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
@@ -447,19 +447,29 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                     top = DesignTokens.spaceSm,
                                     bottom = DesignTokens.spaceSm,
                                 ),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.force_stop_to_apply_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f),
                             )
-                            ThemedOutlinedButton(
-                                label = stringResource(R.string.action_force_stop),
-                                onClick = { viewModel.forceStopApp(packageName) },
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ThemedOutlinedButton(
+                                    label = stringResource(R.string.action_launch),
+                                    onClick = { viewModel.launchApp(packageName) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                ThemedFilledButton(
+                                    label = stringResource(R.string.action_force_stop),
+                                    onClick = { viewModel.forceStopApp(packageName) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
 

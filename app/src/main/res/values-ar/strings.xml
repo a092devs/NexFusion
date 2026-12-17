@@ -74,11 +74,12 @@
     <string name="action_uninstall">إلغاء التثبيت</string>
 
     <!-- App patches -->
-    <string name="force_stop_to_apply_summary">أوقف التطبيق إجبارياً لتطبيق التغييرات.</string>
+    <string name="force_stop_to_apply_summary">أوقف التطبيق إجبارياً لتطبيق التغييرات، ثم شغّله.</string>
     <string name="patches_load_failed">تعذّر تحميل التصحيحات: %s</string>
     <string name="duplicate_patch_warning">موفّر من قِبل عدة حزم</string>
     <string name="action_app_info">معلومات التطبيق</string>
     <string name="action_force_stop">إيقاف إجباري</string>
+    <string name="action_launch">تشغيل</string>
     <string name="action_restore_defaults">استعادة الافتراضيات</string>
     <string name="action_enable_all">تفعيل الكل</string>
     <string name="action_disable_all">تعطيل الكل</string>
@@ -259,6 +260,8 @@
     <string name="message_package_excluded">تم استبعاد %s من التصحيح</string>
     <string name="message_package_included">تم تضمين %s في التصحيح</string>
     <string name="message_app_force_stopped">تم إيقاف %s إجبارياً</string>
+    <string name="message_app_launch_failed">تعذر تشغيل %s</string>
+    <string name="message_import_nxb_only">يتم دعم ملفات الحزم .nxb فقط</string>
     <string name="message_app_info_opened">تم فتح معلومات التطبيق لـ %s: انقر على \'إيقاف إجباري\' لإعادة التشغيل بالكامل</string>
     <string name="message_app_info_failed">تعذّر فتح معلومات التطبيق لـ %s</string>
     <string name="error_unknown">خطأ غير معروف</string>

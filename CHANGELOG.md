@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.32
+
+- Added a **Launch** button alongside **Force stop** on each app's patch screen so you can restart an app directly from NexFusion after toggling patches.
+- Redesigned the **Launch** and **Force stop** button layout so both buttons stay evenly sized and aligned across all screen sizes, with updated guidance text.
+- Restricted bundle imports to `.nxb` files only, filtering the file picker and cleanly rejecting unsupported file types.
+
 ## 5.1.31
 
 - Renamed compatibility status labels to **Recommended**, **Experimental**, and **Untested** for clearer version statuses at a glance.

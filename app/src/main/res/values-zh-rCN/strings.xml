@@ -75,11 +75,12 @@
     <string name="action_uninstall">卸载</string>
 
     <!-- App patches -->
-    <string name="force_stop_to_apply_summary">强行停止应用以应用更改。</string>
+    <string name="force_stop_to_apply_summary">强行停止应用以应用更改，然后再启动它。</string>
     <string name="patches_load_failed">无法加载补丁：%s</string>
     <string name="duplicate_patch_warning">由多个补丁包提供</string>
     <string name="action_app_info">应用信息</string>
     <string name="action_force_stop">强行停止</string>
+    <string name="action_launch">启动</string>
     <string name="action_restore_defaults">恢复默认值</string>
     <string name="action_enable_all">全部启用</string>
     <string name="action_disable_all">全部禁用</string>
@@ -253,6 +254,8 @@
     <string name="message_package_excluded">已将 %s 排除适配</string>
     <string name="message_package_included">已将 %s 加入适配</string>
     <string name="message_app_force_stopped">已强行停止 %s</string>
+    <string name="message_app_launch_failed">无法启动 %s</string>
+    <string name="message_import_nxb_only">仅支持 .nxb 补丁包文件</string>
     <string name="message_app_info_opened">已打开 %s 的应用信息：点按“强行停止”以完全重启</string>
     <string name="message_app_info_failed">无法打开 %s 的应用信息</string>
     <string name="error_unknown">未知错误</string>

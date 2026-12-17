@@ -472,6 +472,8 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }.getOrNull()
 
     /** Re-reads bundles, sources, scope, and reconstructs the app catalog. */
+    private var searchIndexJob: Job? = null
+
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
             val mgr = manager
@@ -525,7 +527,8 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
 
-            viewModelScope.launch(Dispatchers.IO) {
+            searchIndexJob?.cancel()
+            searchIndexJob = viewModelScope.launch(Dispatchers.IO) {
                 val index = buildPatchSearchIndex(bundles)
                 _state.update { it.copy(patchSearchIndex = index) }
             }
@@ -535,7 +538,10 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     private fun buildPatchSearchIndex(bundles: List<InstalledBundle>): Map<String, List<PatchSearchEntry>> {
         val mgr = manager
         val index = mutableMapOf<String, MutableList<PatchSearchEntry>>()
-        for (bundle in bundles) {
+        val sortedBundles = bundles.sortedBy {
+            File(context.filesDir, "bundles/${it.fileName}").length()
+        }
+        for (bundle in sortedBundles) {
             if (!bundle.enabled) continue
             val apps = runCatching { mgr.patches(bundle) }.getOrNull() ?: continue
             val bundleRes = BundleManifest.loadResources(
@@ -883,6 +889,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun importBundle(uri: Uri) {
+        val displayName = resolveDocumentName(uri)
+        if (displayName != null && !displayName.endsWith(".nxb", ignoreCase = true)) {
+            message(R.string.message_import_nxb_only)
+            return
+        }
         val mgr = manager
         val before = mgr.installed
         viewModelScope.launch {
@@ -1023,6 +1034,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 val localPrefs = runCatching {
                     context.getSharedPreferences("nexfusion_patch_prefs_${bundle.id}", Context.MODE_PRIVATE)
                 }.getOrNull()
+                val pendingMigrations = mutableListOf<Pair<String, Boolean>>()
                 val patches = apps.flatMap { it.patches.asList() }
                     .filter { it.name.isNotEmpty() && !it.name.startsWith("<") }
                     .sortedBy { it.name }
@@ -1035,11 +1047,18 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                         ?: patch.use
                         if (prefs != null && !prefs.contains(key)) {
                             if (pkgPrefs?.contains(key) == true || localPrefs?.contains(key) == true) {
-                                runCatching { prefs.edit().putBoolean(key, isEnabled).apply() }
+                                pendingMigrations += key to isEnabled
                             }
                         }
                         patch to isEnabled
                     }
+                if (prefs != null && pendingMigrations.isNotEmpty()) {
+                    runCatching {
+                        prefs.edit().apply {
+                            for ((k, v) in pendingMigrations) putBoolean(k, v)
+                        }.apply()
+                    }
+                }
                 val sourceName = state.sources.find { it.id == bundle.sourceId }?.name
                 Triple(bundle, patches, sourceName)
             }
@@ -1067,6 +1086,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 val localPrefs = runCatching {
                     context.getSharedPreferences("nexfusion_patch_prefs_${bundle.id}", Context.MODE_PRIVATE)
                 }.getOrNull()
+                val pendingMigrations = mutableListOf<Pair<String, Boolean>>()
                 val patches = apps.flatMap { it.patches.asList() }
                     .filter { it.name.isNotEmpty() && !it.name.startsWith("<") }
                     .sortedBy { it.name }
@@ -1079,11 +1099,18 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                         ?: patch.use
                         if (prefs != null && !prefs.contains(key)) {
                             if (pkgPrefs?.contains(key) == true || localPrefs?.contains(key) == true) {
-                                runCatching { prefs.edit().putBoolean(key, isEnabled).apply() }
+                                pendingMigrations += key to isEnabled
                             }
                         }
                         patch to isEnabled
                     }
+                if (prefs != null && pendingMigrations.isNotEmpty()) {
+                    runCatching {
+                        prefs.edit().apply {
+                            for ((k, v) in pendingMigrations) putBoolean(k, v)
+                        }.apply()
+                    }
+                }
                 val sourceName = state.sources.find { it.id == bundle.sourceId }?.name
                 Triple(bundle, patches, sourceName)
             }
@@ -1235,6 +1262,44 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         }.onFailure {
             message(R.string.message_app_info_failed, packageName)
         }
+    }
+
+    /** Launches the target application via its default launcher intent. */
+    fun launchApp(packageName: String) {
+        val pm = context.packageManager
+        val appLabel = runCatching {
+            pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+        }.getOrDefault(packageName)
+        val intent = pm.getLaunchIntentForPackage(packageName)?.apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (intent == null) {
+            message(R.string.message_app_launch_failed, appLabel)
+            return
+        }
+        runCatching {
+            context.startActivity(intent)
+        }.onFailure {
+            message(R.string.message_app_launch_failed, appLabel)
+        }
+    }
+
+    private fun resolveDocumentName(uri: Uri): String? {
+        runCatching {
+            context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) return cursor.getString(idx)
+                }
+            }
+        }
+        return uri.lastPathSegment
     }
 
     // endregion

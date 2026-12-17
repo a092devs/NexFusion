@@ -20,6 +20,7 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Installs, updates and removes patch bundles.
@@ -506,17 +507,24 @@ class BundleManager(private val context: Context, private val service: XposedSer
         if (cached != null && cached.any { it.patches.isNotEmpty() }) {
             return cached
         }
-        val prepended = remappedDex(apk)
-        val loaded = BundleClassLoader.load(
-            apk = apk,
-            entryClass = entryClass,
-            parent = BundleParentClassLoader(BundleManager::class.java.classLoader!!),
-            prependedDex = prepended,
-        ).second
-        if (loaded.isNotEmpty()) {
-            loadedApps[apk.name] = loaded
+        val lock = loadLocks.getOrPut(apk.name) { Any() }
+        synchronized(lock) {
+            val rechecked = loadedApps[apk.name]
+            if (rechecked != null && rechecked.any { it.patches.isNotEmpty() }) {
+                return rechecked
+            }
+            val prepended = remappedDex(apk)
+            val loaded = BundleClassLoader.load(
+                apk = apk,
+                entryClass = entryClass,
+                parent = BundleParentClassLoader(BundleManager::class.java.classLoader!!),
+                prependedDex = prepended,
+            ).second
+            if (loaded.isNotEmpty()) {
+                loadedApps[apk.name] = loaded
+            }
+            return loaded
         }
-        return loaded
     }
 
     private fun deleteFiles(fileName: String) {
@@ -540,6 +548,7 @@ class BundleManager(private val context: Context, private val service: XposedSer
 
     private companion object {
         /** Bundles are loaded at most once per manager process; their file names change with every update. */
-        val loadedApps = mutableMapOf<String, List<AppPatchInfo>>()
+        val loadedApps = ConcurrentHashMap<String, List<AppPatchInfo>>()
+        val loadLocks = ConcurrentHashMap<String, Any>()
     }
 }

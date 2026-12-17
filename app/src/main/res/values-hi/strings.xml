@@ -75,11 +75,12 @@
     <string name="action_uninstall">अनइंस्टॉल करें</string>
 
     <!-- App patches -->
-    <string name="force_stop_to_apply_summary">बदलाव लागू करने के लिए ऐप को फ़ोर्स स्टॉप करें।</string>
+    <string name="force_stop_to_apply_summary">बदलाव लागू करने के लिए ऐप को फ़ोर्स स्टॉप करें, फिर इसे लॉन्च करें।</string>
     <string name="patches_load_failed">पैच लोड नहीं हो सके: %s</string>
     <string name="duplicate_patch_warning">एक से ज़्यादा बंडलों में मौजूद है</string>
     <string name="action_app_info">ऐप इन्फ़ो</string>
     <string name="action_force_stop">फ़ोर्स स्टॉप</string>
+    <string name="action_launch">लॉन्च करें</string>
     <string name="action_restore_defaults">डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="action_enable_all">सभी ऑन करें</string>
     <string name="action_disable_all">सभी ऑफ़ करें</string>
@@ -260,6 +261,8 @@
     <string name="message_package_excluded">%s को पैचिंग से हटा दिया गया</string>
     <string name="message_package_included">%s को पैचिंग में शामिल कर लिया गया</string>
     <string name="message_app_force_stopped">%s को फ़ोर्स स्टॉप कर दिया गया</string>
+    <string name="message_app_launch_failed">%s को लॉन्च नहीं किया जा सका</string>
+    <string name="message_import_nxb_only">केवल .nxb बंडल फ़ाइलें समर्थित हैं</string>
     <string name="message_app_info_opened">%s का ऐप इन्फ़ो खुल गया: पूरी तरह रीस्टार्ट करने के लिए \'फ़ोर्स स्टॉप\' दबाएं</string>
     <string name="message_app_info_failed">%s का ऐप इन्फ़ो नहीं खुल सका</string>
     <string name="error_unknown">अनजान एरर</string>

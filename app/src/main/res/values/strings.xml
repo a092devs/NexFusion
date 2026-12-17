@@ -74,11 +74,12 @@
     <string name="action_uninstall">Uninstall</string>
 
     <!-- App patches -->
-    <string name="force_stop_to_apply_summary">Force stop the app to apply changes.</string>
+    <string name="force_stop_to_apply_summary">Force stop the app to apply changes, then launch it.</string>
     <string name="patches_load_failed">Could not load the patches: %s</string>
     <string name="duplicate_patch_warning">Provided by multiple bundles</string>
     <string name="action_app_info">App info</string>
     <string name="action_force_stop">Force stop</string>
+    <string name="action_launch">Launch</string>
     <string name="action_restore_defaults">Restore defaults</string>
     <string name="action_enable_all">Enable all</string>
     <string name="action_disable_all">Disable all</string>
@@ -260,6 +261,8 @@
     <string name="message_package_included">Included %s in patching</string>
     <string name="message_app_force_stopped">Force stopped %s</string>
     <string name="message_app_info_opened">Opened App Info for %s: tap \'Force stop\' to completely restart</string>
+    <string name="message_app_launch_failed">Could not launch %s</string>
+    <string name="message_import_nxb_only">Only .nxb bundle files are supported</string>
     <string name="message_app_info_failed">Could not open App Info for %s</string>
     <string name="error_unknown">Unknown error</string>
     <string name="error_download_failed">Download failed</string>
