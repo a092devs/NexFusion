@@ -272,7 +272,7 @@ object PatchSettingsBackup {
     }
 
     fun parseFromStream(inputStream: InputStream): PatchBackupData {
-        val maxBackupBytes = 2 * 1024 * 1024
+        val maxBackupBytes = 50 * 1024 * 1024
         val out = java.io.ByteArrayOutputStream()
         val buf = ByteArray(DEFAULT_BUFFER_SIZE)
         var total = 0
