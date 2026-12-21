@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.35
+
+- **Larger settings backups**: Raised the settings backup import size limit to 50 MB.
+- **Duplicate patch notice formatting**: Fixed garbled warning icon and separator characters on duplicate patch descriptions.
+
 ## 5.1.34
 
 - **HTTPS-only downloads**: Restricted patch sources, bundle downloads, and app updates to HTTPS with redirect and size limits.

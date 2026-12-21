@@ -536,7 +536,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                                 val isDuplicate = patch.name in group.duplicateNames
                                                 val descriptionText = locDesc.takeIf { it.isNotEmpty() }
                                                 val supportingText = if (isDuplicate) {
-                                                    listOfNotNull(descriptionText, "âš ï¸ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" â€¢ ")
+                                                    listOfNotNull(descriptionText, "\u26A0\uFE0F Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" \u2022 ")
                                                 } else {
                                                     descriptionText
                                                 }
@@ -566,7 +566,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                     val isDuplicate = patch.name in group.duplicateNames
                                     val descriptionText = locDesc.takeIf { it.isNotEmpty() }
                                     val supportingText = if (isDuplicate) {
-                                        listOfNotNull(descriptionText, "âš ï¸ Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" â€¢ ")
+                                        listOfNotNull(descriptionText, "\u26A0\uFE0F Duplicate: also provided by another active bundle. Handled deterministically by patch engine.").joinToString(" \u2022 ")
                                     } else {
                                         descriptionText
                                     }
