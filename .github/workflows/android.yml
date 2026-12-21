@@ -94,6 +94,7 @@ jobs:
 
     - name: Create AutoBuild Release
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      continue-on-error: true
       run: |
         GIT_DESCRIBE=$(git rev-parse --short HEAD)
         mkdir autobuild
