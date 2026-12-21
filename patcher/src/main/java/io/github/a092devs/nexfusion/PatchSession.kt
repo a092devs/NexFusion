@@ -275,3 +275,45 @@ open class PatchSession(
         }
     }
 }
+
+fun applySystemServerPatches(
+    xposed: XposedInterface,
+    sysCtx: android.content.Context,
+    classLoader: ClassLoader,
+    bundle: BundleInfo,
+    patches: Array<Patch>,
+    sessionApplied: MutableSet<String>,
+) {
+    XposedBridge.init(xposed)
+    val fakeApp = object : Application() {
+        init {
+            attachBaseContext(sysCtx)
+        }
+    }
+    val sysAppInfo = sysCtx.applicationInfo
+    val fakeParam = java.lang.reflect.Proxy.newProxyInstance(
+        XposedModuleInterface.PackageReadyParam::class.java.classLoader,
+        arrayOf(XposedModuleInterface.PackageReadyParam::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "getPackageName" -> sysCtx.packageName
+            "getClassLoader" -> classLoader
+            "isFirstPackage" -> true
+            "getApplicationInfo" -> sysAppInfo
+            else -> null
+        }
+    } as XposedModuleInterface.PackageReadyParam
+    val executor = PatchExecutor(
+        fakeApp,
+        fakeParam,
+        xposed,
+        bundle,
+        DexKitCacheBridge.create(bundle.id, sysAppInfo.sourceDir),
+        sessionAppliedPatches = sessionApplied,
+    )
+    try {
+        executor.executePatches(patches)
+    } finally {
+        executor.closeDexKit()
+    }
+}

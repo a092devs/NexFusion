@@ -5,6 +5,11 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.33
+
+- **System-level patch support**: Updated the module hook to use the latest `libxposed` system server API, allowing bundles that target system components to load and apply patches cleanly at startup.
+- **Improved system context handling**: Fixed system context initialization for system-level patches so they execute reliably without any app-specific hardcoding.
+
 ## 5.1.32
 
 - Added a **Launch** button alongside **Force stop** on each app's patch screen so you can restart an app directly from NexFusion after toggling patches.

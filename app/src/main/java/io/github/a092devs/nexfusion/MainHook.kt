@@ -6,6 +6,7 @@ import io.github.a092devs.nexfusion.compat.XposedBridge
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
+import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
 import io.github.a092devs.nexfusion.core.BuildConfig
 import io.github.a092devs.nexfusion.core.BundleClassLoader
 import io.github.a092devs.nexfusion.core.BundleManifest
@@ -25,6 +26,80 @@ class MainHook : XposedModule() {
     private var targetPackageName: String? = null
     @Volatile
     private var isHookApplied = false
+
+    override fun onSystemServerStarting(param: SystemServerStartingParam) {
+        val remotePrefs = runCatching { getRemotePreferences(BundleRegistry.PREFS_GROUP) }.getOrNull()
+        val remoteBundles = remotePrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() }
+            ?: runCatching { BundleRegistry.read(getRemotePreferences(PrefKeys.BUNDLES_GROUP)) }.getOrNull()
+            ?: return
+
+        if (remoteBundles.none { it.enabled }) return
+
+        XposedBridge.init(this)
+        val activityThreadCls = runCatching {
+            Class.forName("android.app.ActivityThread", false, param.classLoader)
+        }.getOrNull() ?: return
+        val systemMainMethod = runCatching { activityThreadCls.getDeclaredMethod("systemMain") }.getOrNull() ?: return
+        val sysApplied = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        hook(systemMainMethod).intercept { chain ->
+            val thread = chain.proceed()
+            if (!sysApplied.compareAndSet(false, true)) return@intercept thread
+            runCatching {
+                val sysCtx = runCatching {
+                    activityThreadCls.getMethod("getSystemContext").invoke(thread) as? android.content.Context
+                }.getOrNull() ?: return@runCatching
+                val matchingBundles = remoteBundles.filter { it.enabled && sysCtx.packageName in it.apps }
+                if (matchingBundles.isEmpty()) return@runCatching
+                val dir = runCatching { File(sysCtx.filesDir, "nexfusion").apply { mkdirs() } }
+                    .getOrNull()?.takeIf { it.exists() && it.canWrite() }
+                    ?: if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                        runCatching {
+                            File(sysCtx.createDeviceProtectedStorageContext()?.filesDir, "nexfusion").apply { mkdirs() }
+                        }.getOrNull()?.takeIf { it.exists() && it.canWrite() }
+                    } else null
+                    ?: runCatching { File(sysCtx.cacheDir, "nexfusion").apply { mkdirs() } }
+                        .getOrNull()?.takeIf { it.exists() && it.canWrite() }
+                if (dir == null) {
+                    PatcherLog.warn { "NexFusion: no writable directory for system_server bundles" }
+                    return@runCatching
+                }
+                val sessionApplied = mutableSetOf<String>()
+                for (bundle in matchingBundles) {
+                    runCatching {
+                        val apk = File(dir, bundle.fileName)
+                        if (!apk.exists() || apk.length() == 0L) {
+                            if (apk.exists()) apk.delete()
+                            val tmp = File(dir, "${bundle.fileName}.tmp")
+                            openRemoteFile(bundle.fileName).use { pfd ->
+                                FileInputStream(pfd.fileDescriptor).use { input ->
+                                    tmp.outputStream().use { input.copyTo(it) }
+                                }
+                            }
+                            if (!tmp.renameTo(apk)) throw IllegalStateException("Cannot store bundle ${bundle.id}")
+                            apk.setReadOnly()
+                        }
+                        val manifest = BundleManifest.read(sysCtx.packageManager, apk)
+                        val (classLoader, apps) = BundleClassLoader.load(
+                            apk, manifest.entryClass, bundleParentClassLoader, remappedDex(dir, apk), param.classLoader
+                        )
+                        val patches = apps.filter { it.packageName == sysCtx.packageName }
+                            .flatMap { it.patches.asList() }
+                            .toTypedArray()
+                        if (patches.isEmpty()) return@runCatching
+                        val info = BundleInfo(manifest.id, manifest.name, manifest.version, apk.path, classLoader)
+                        applySystemServerPatches(this, sysCtx, param.classLoader, info, patches, sessionApplied)
+                        PatcherLog.info { "NexFusion: system_server applied ${manifest.id} (${patches.size} patches)" }
+                    }.onFailure {
+                        PatcherLog.error(it) { "NexFusion: system_server failed bundle ${bundle.name}" }
+                    }
+                }
+            }.onFailure {
+                PatcherLog.error(it) { "NexFusion: system_server hook setup failed" }
+            }
+            thread
+        }
+    }
 
     override fun onPackageReady(param: PackageReadyParam) {
         if (!param.isFirstPackage) return
