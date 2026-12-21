@@ -5,6 +5,12 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.34
+
+- **HTTPS-only downloads**: Restricted patch sources, bundle downloads, and app updates to HTTPS with redirect and size limits.
+- **Checksum & signature checks**: Verified `.nxb` bundle SHA-256 checksums, signing certificates on remote bundle updates, and app update APK signatures (allowing same-key downgrades).
+- **Safer installs & backups**: Kept existing bundles intact if an update fails validation, and validated backup file sizes and IDs on restore.
+
 ## 5.1.33
 
 - **System-level patch support**: Updated the module hook to use the latest `libxposed` system server API, allowing bundles that target system components to load and apply patches cleanly at startup.

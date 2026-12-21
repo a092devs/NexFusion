@@ -49,11 +49,12 @@ object AppInstaller {
             var connection: HttpURLConnection? = null
             try {
                 var currentUrl = apkUrl
+                io.github.a092devs.nexfusion.manager.SourceClient.requireHttps(currentUrl)
                 var redirects = 0
                 while (redirects < 5) {
                     val url = URL(currentUrl)
                     val conn = url.openConnection() as HttpURLConnection
-                    conn.instanceFollowRedirects = true
+                    conn.instanceFollowRedirects = false
                     conn.connectTimeout = 15000
                     conn.readTimeout = 30000
                     conn.setRequestProperty("User-Agent", "NexFusion-Updater")
@@ -62,7 +63,8 @@ object AppInstaller {
                     if (code in 300..399) {
                         val location = conn.getHeaderField("Location") ?: break
                         conn.disconnect()
-                        currentUrl = location
+                        currentUrl = java.net.URI(currentUrl).resolve(location).toString()
+                        io.github.a092devs.nexfusion.manager.SourceClient.requireHttps(currentUrl)
                         redirects++
                         continue
                     }
@@ -76,6 +78,9 @@ object AppInstaller {
                 }
 
                 val totalLength = conn.contentLengthLong
+                if (totalLength > io.github.a092devs.nexfusion.manager.SourceClient.MAX_BUNDLE_BYTES) {
+                    error("Update APK exceeds maximum allowed size")
+                }
                 val tempFile = File.createTempFile("update_", ".tmp", updatesDir)
 
                 conn.inputStream.use { input ->
@@ -85,8 +90,11 @@ object AppInstaller {
                         var downloaded = 0L
 
                         while (input.read(buffer).also { bytesRead = it } != -1) {
-                            output.write(buffer, 0, bytesRead)
                             downloaded += bytesRead
+                            if (downloaded > io.github.a092devs.nexfusion.manager.SourceClient.MAX_BUNDLE_BYTES) {
+                                error("Update APK exceeded maximum allowed size")
+                            }
+                            output.write(buffer, 0, bytesRead)
                             val progress = if (totalLength > 0) {
                                 (downloaded.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f)
                             } else {
@@ -96,6 +104,8 @@ object AppInstaller {
                         }
                     }
                 }
+
+                verifyUpdateSignature(context, tempFile)
 
                 if (targetFile.exists()) targetFile.delete()
                 if (!tempFile.renameTo(targetFile)) {
@@ -111,6 +121,32 @@ object AppInstaller {
             } finally {
                 connection?.disconnect()
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun verifyUpdateSignature(context: Context, apkFile: File) {
+        val pm = context.packageManager
+        val flags = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            android.content.pm.PackageManager.GET_SIGNATURES
+        }
+        val currentInfo = pm.getPackageInfo(context.packageName, flags)
+        val updateInfo = pm.getPackageArchiveInfo(apkFile.path, flags)
+            ?: run {
+                apkFile.delete()
+                error("Downloaded update is not a valid APK")
+            }
+        if (updateInfo.packageName != context.packageName) {
+            apkFile.delete()
+            error("Update package ID mismatch: ${updateInfo.packageName}")
+        }
+        val currentSigner = io.github.a092devs.nexfusion.core.BundleManifest.extractSigningCertSha256(currentInfo)
+        val updateSigner = io.github.a092devs.nexfusion.core.BundleManifest.extractSigningCertSha256(updateInfo)
+        if (currentSigner.isNotEmpty() && !currentSigner.equals(updateSigner, ignoreCase = true)) {
+            apkFile.delete()
+            throw SecurityException("Update APK signature does not match the installed app")
         }
     }
 

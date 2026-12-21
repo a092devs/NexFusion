@@ -44,10 +44,15 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
             if (settings.autoUpdatePatches) {
                 val success = runCatching {
-                    for ((_, url) in release.bundles) {
+                    for ((bundleName, url) in release.bundles) {
                         val connection = SourceClient.open(url)
                         connection.inputStream.use { stream ->
-                            bundleManager.install(stream, source.id, connection.contentLengthLong)
+                            bundleManager.install(
+                                input = stream,
+                                sourceId = source.id,
+                                totalBytes = connection.contentLengthLong,
+                                expectedSha256 = release.bundleChecksums[bundleName],
+                            )
                         }
                     }
                     store.save(source.copy(installedVersion = release.version))

@@ -43,6 +43,8 @@ data class InstalledBundle(
     val maxManagerVersion: String = "",
     /** Advisory compatibility warning if the bundle recommends a newer manager version. */
     val compatibilityWarning: String? = null,
+    /** SHA-256 hex digest of the bundle's signing certificate (TOFU). */
+    val signingCertSha256: String = "",
 ) {
     /** The version this bundle recommends for an app, or null for any version. */
     fun recommendedVersion(packageName: String): String? =
@@ -64,6 +66,7 @@ data class InstalledBundle(
         .put("minManagerVersion", minManagerVersion)
         .put("maxManagerVersion", maxManagerVersion)
         .put("compatibilityWarning", compatibilityWarning)
+        .put("signingCertSha256", signingCertSha256)
         .put("appIconColors", JSONObject(appIconColors))
         .put("targets", JSONObject().apply {
             targets.forEach { (packageName, versions) ->
@@ -117,6 +120,7 @@ data class InstalledBundle(
                 minManagerVersion = json.optString("minManagerVersion", ""),
                 maxManagerVersion = json.optString("maxManagerVersion", ""),
                 compatibilityWarning = json.optString("compatibilityWarning").takeIf { it.isNotEmpty() && it != "null" },
+                signingCertSha256 = json.optString("signingCertSha256", ""),
                 appIconColors = colorsMap,
                 targets = targetsMap,
             )

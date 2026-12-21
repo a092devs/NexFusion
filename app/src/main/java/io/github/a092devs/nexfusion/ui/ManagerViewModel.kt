@@ -754,7 +754,12 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                         var lastReportedPct = -1
                         var lastReportedTime = 0L
                         connection.inputStream.use { stream ->
-                            mgr.install(stream, source.id, totalBytes) { downloaded, total ->
+                            mgr.install(
+                                input = stream,
+                                sourceId = source.id,
+                                totalBytes = totalBytes,
+                                expectedSha256 = release.bundleChecksums[bundleName],
+                            ) { downloaded, total ->
                                 val pct = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else -1f
                                 val pctInt = if (pct >= 0f) (pct * 100).toInt() else -1
                                 val now = System.currentTimeMillis()

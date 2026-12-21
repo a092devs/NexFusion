@@ -192,9 +192,14 @@ object PatchSettingsBackup {
 
         val ignoredSet = mutableSetOf<String>()
         val ignoredArray = json.optJSONArray("ignored_packages")
+        val safePkgRegex = Regex("^[a-zA-Z0-9_.]+$")
+        fun isSafeId(value: String): Boolean =
+            value.isNotBlank() && !value.contains("..") && safePkgRegex.matches(value)
+
         if (ignoredArray != null) {
             for (i in 0 until ignoredArray.length()) {
-                ignoredSet.add(ignoredArray.getString(i))
+                val pkg = ignoredArray.getString(i).trim()
+                if (isSafeId(pkg)) ignoredSet.add(pkg)
             }
         }
 
@@ -202,7 +207,8 @@ object PatchSettingsBackup {
         val sourcesArray = json.optJSONArray("enabled_sources")
         if (sourcesArray != null) {
             for (i in 0 until sourcesArray.length()) {
-                enabledSources.add(sourcesArray.getString(i))
+                val src = sourcesArray.getString(i).trim()
+                if (src.isNotBlank()) enabledSources.add(src)
             }
         }
 
@@ -212,6 +218,7 @@ object PatchSettingsBackup {
             val keys = packagesObj.keys()
             while (keys.hasNext()) {
                 val pkg = keys.next()
+                if (!isSafeId(pkg)) continue
                 val pkgObj = packagesObj.optJSONObject(pkg) ?: continue
 
                 val patchesMap = mutableMapOf<String, Boolean>()
@@ -265,8 +272,18 @@ object PatchSettingsBackup {
     }
 
     fun parseFromStream(inputStream: InputStream): PatchBackupData {
-        val text = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        return fromJson(JSONObject(text))
+        val maxBackupBytes = 2 * 1024 * 1024
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0
+        while (true) {
+            val read = inputStream.read(buf)
+            if (read < 0) break
+            total += read
+            require(total <= maxBackupBytes) { "Backup file exceeds maximum size ($maxBackupBytes bytes)" }
+            out.write(buf, 0, read)
+        }
+        return fromJson(JSONObject(out.toByteArray().decodeToString()))
     }
 
     /**

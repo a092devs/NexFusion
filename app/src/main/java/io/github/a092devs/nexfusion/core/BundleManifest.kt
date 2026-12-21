@@ -38,6 +38,8 @@ class BundleManifest(
     val minManagerVersion: String = "",
     /** Maximum compatible NexFusion manager version. */
     val maxManagerVersion: String = "",
+    /** SHA-256 hex digest of the bundle APK's primary signing certificate. */
+    val signingCertSha256: String = "",
 ) {
     /**
      * Checks whether this bundle recommends a newer manager version.
@@ -101,15 +103,25 @@ class BundleManifest(
                 throw InvalidBundleException("Empty or missing bundle file: ${apk.name}")
             }
             @Suppress("DEPRECATION")
+            val archiveFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_META_DATA or PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                PackageManager.GET_META_DATA or PackageManager.GET_SIGNATURES
+            }
+            @Suppress("DEPRECATION")
             val info: PackageInfo = packageManager.getPackageArchiveInfo(
-                apk.path, PackageManager.GET_META_DATA
+                apk.path, archiveFlags
             ) ?: throw InvalidBundleException("Not an APK file: ${apk.name}")
             val app = info.applicationInfo ?: throw InvalidBundleException("APK has no application")
             app.sourceDir = apk.path
             app.publicSourceDir = apk.path
             val meta = app.metaData ?: throw InvalidBundleException("Not a NexFusion patch bundle")
-            val entry = meta.getString(META_ENTRY)
-                ?: throw InvalidBundleException("Not a NexFusion patch bundle")
+            val entry = meta.getString(META_ENTRY)?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: throw InvalidBundleException("Not a NexFusion patch bundle (missing entry class)")
+            if (info.packageName.isNullOrBlank()) {
+                throw InvalidBundleException("Not a NexFusion patch bundle (missing package ID)")
+            }
             val apiVersion = meta.getInt(META_API_VERSION, 0)
             if (apiVersion < 1) throw InvalidBundleException("Not a NexFusion patch bundle")
             if (apiVersion > PATCHER_API_VERSION) throw InvalidBundleException(
@@ -129,6 +141,8 @@ class BundleManifest(
                 else -> value.toString()
             }
 
+            val certSha256 = extractSigningCertSha256(info)
+
             return BundleManifest(
                 id = info.packageName,
                 name = app.loadLabel(packageManager).toString(),
@@ -142,8 +156,27 @@ class BundleManifest(
                 compatibilitySeries = metaString(META_COMPATIBILITY_SERIES),
                 minManagerVersion = metaString(META_MIN_MANAGER_VERSION),
                 maxManagerVersion = metaString(META_MAX_MANAGER_VERSION),
+                signingCertSha256 = certSha256,
             )
         }
+
+        fun extractSigningCertSha256(info: PackageInfo): String = runCatching {
+            val rawBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val signingInfo = info.signingInfo ?: return@runCatching ""
+                val signers = if (signingInfo.hasMultipleSigners()) {
+                    signingInfo.apkContentsSigners
+                } else {
+                    signingInfo.signingCertificateHistory
+                }
+                signers?.firstOrNull()?.toByteArray()
+            } else {
+                @Suppress("DEPRECATION")
+                info.signatures?.firstOrNull()?.toByteArray()
+            } ?: return@runCatching ""
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest(rawBytes)
+                .joinToString("") { "%02x".format(it) }
+        }.getOrDefault("")
 
         private val slugRegex = Regex("[^a-z0-9]+")
         private val resourceCache = ConcurrentHashMap<String, BundleResources>()

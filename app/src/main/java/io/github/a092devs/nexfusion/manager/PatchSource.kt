@@ -137,6 +137,10 @@ data class PatchSource(
     }
 }
 
+internal fun String.normalizedSha256OrNull(): String? =
+    trim().removePrefix("sha256:").removePrefix("SHA256:").trim().lowercase()
+        .takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+
 /** A release of a [PatchSource]. */
 data class SourceRelease(
     val version: String,
@@ -144,6 +148,8 @@ data class SourceRelease(
     val pageUrl: String?,
     /** File name to download URL of each bundle in the release. */
     val bundles: List<Pair<String, String>>,
+    /** Optional expected SHA-256 hex digest keyed by bundle file name. */
+    val bundleChecksums: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("version", version)
@@ -151,7 +157,12 @@ data class SourceRelease(
         put("pageUrl", pageUrl)
         val array = JSONArray()
         bundles.forEach { (name, downloadUrl) ->
-            array.put(JSONObject().put("name", name).put("url", downloadUrl))
+            array.put(
+                JSONObject()
+                    .put("name", name)
+                    .put("url", downloadUrl)
+                    .apply { bundleChecksums[name]?.let { put("sha256", it) } },
+            )
         }
         put("bundles", array)
     }
@@ -159,10 +170,13 @@ data class SourceRelease(
     companion object {
         fun fromJson(json: JSONObject): SourceRelease {
             val bundleArray = json.optJSONArray("bundles")
+            val checksums = mutableMapOf<String, String>()
             val bundleList = if (bundleArray != null) {
                 (0 until bundleArray.length()).mapNotNull { i ->
                     val obj = bundleArray.optJSONObject(i) ?: return@mapNotNull null
-                    obj.getString("name") to obj.getString("url")
+                    val name = obj.getString("name")
+                    obj.optString("sha256", "").normalizedSha256OrNull()?.let { checksums[name] = it }
+                    name to obj.getString("url")
                 }
             } else emptyList()
 
@@ -171,6 +185,7 @@ data class SourceRelease(
                 changelog = json.optString("changelog", ""),
                 pageUrl = json.optString("pageUrl").takeIf { it.isNotEmpty() && it != "null" },
                 bundles = bundleList,
+                bundleChecksums = checksums,
             )
         }
     }
@@ -358,16 +373,23 @@ object SourceClient {
         for (release in effectiveCandidates) {
             if (release.optBoolean("prerelease") && !allowPrerelease) continue
             val assets = release.getJSONArray("assets")
-            val rawBundles = (0 until assets.length()).map { assets.getJSONObject(it) }
+            val assetObjects = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .filter { it.getString("name").endsWith(BUNDLE_EXTENSION) }
-                .map { it.getString("name") to it.getString("browser_download_url") }
+            val rawBundles = assetObjects.map { it.getString("name") to it.getString("browser_download_url") }
             val bundles = deduplicateBundleAssets(rawBundles)
             if (bundles.isEmpty()) continue
+            val checksums = buildMap {
+                for (asset in assetObjects) {
+                    val name = asset.getString("name")
+                    asset.optString("digest", "").normalizedSha256OrNull()?.let { put(name, it) }
+                }
+            }
             return SourceRelease(
                 version = parseReleaseVersion(release.getString("tag_name"), bundles, release.optString("name", "")),
                 changelog = release.optString("body"),
                 pageUrl = release.optString("html_url"),
                 bundles = bundles,
+                bundleChecksums = checksums,
             )
         }
         return null
@@ -487,27 +509,83 @@ object SourceClient {
         val json = JSONObject(get(url))
         val downloadUrl = json.optString("download_url").takeIf { it.isNotEmpty() }
             ?: throw SourceException("$url has no download_url")
+        requireHttps(downloadUrl)
+        val bundleName = downloadUrl.substringAfterLast('/')
+        val sha256 = json.optString("sha256", "").normalizedSha256OrNull()
         return SourceRelease(
             version = json.optString("version", downloadUrl),
             changelog = json.optString("description"),
             pageUrl = null,
-            bundles = listOf(downloadUrl.substringAfterLast('/') to downloadUrl),
+            bundles = listOf(bundleName to downloadUrl),
+            bundleChecksums = if (sha256 != null) mapOf(bundleName to sha256) else emptyMap(),
         )
     }
 
-    fun get(url: String): String = open(url).inputStream.use { it.readBytes().decodeToString() }
+    private const val MAX_TEXT_BYTES = 2 * 1024 * 1024L
+    const val MAX_BUNDLE_BYTES = 150 * 1024 * 1024L
+    private const val MAX_REDIRECTS = 5
+
+    fun requireHttps(url: String) {
+        val uri = runCatching { java.net.URI(url.trim()) }.getOrNull()
+            ?: throw SourceException("Invalid URL: $url")
+        if (!uri.scheme.equals("https", ignoreCase = true) || uri.host.isNullOrBlank()) {
+            throw SourceException("Only HTTPS URLs are allowed: $url")
+        }
+    }
+
+    fun get(url: String): String {
+        val conn = open(url)
+        val len = conn.contentLengthLong
+        if (len > MAX_TEXT_BYTES) {
+            conn.disconnect()
+            throw SourceException("Response too large ($len bytes) from $url")
+        }
+        return conn.inputStream.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(DEFAULT_BUFFER_SIZE)
+            var total = 0L
+            while (true) {
+                val read = input.read(buf)
+                if (read < 0) break
+                total += read
+                if (total > MAX_TEXT_BYTES) {
+                    throw SourceException("Response exceeded $MAX_TEXT_BYTES bytes from $url")
+                }
+                out.write(buf, 0, read)
+            }
+            out.toByteArray().decodeToString()
+        }
+    }
 
     fun open(url: String): HttpURLConnection {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 30_000
-        connection.setRequestProperty("User-Agent", "NexFusion/${BuildConfig.VERSION_NAME}")
-        if (url.startsWith("https://api.github.com/")) {
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
+        var current = url.trim()
+        repeat(MAX_REDIRECTS + 1) {
+            requireHttps(current)
+            val connection = URL(current).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("User-Agent", "NexFusion/${BuildConfig.VERSION_NAME}")
+            if (current.startsWith("https://api.github.com/")) {
+                connection.setRequestProperty("Accept", "application/vnd.github+json")
+            }
+            val code = connection.responseCode
+            if (code in 300..399) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) {
+                    throw SourceException("Redirect without Location header for $current")
+                }
+                current = java.net.URI(current).resolve(location).toString()
+                return@repeat
+            }
+            if (code !in 200..299) {
+                connection.disconnect()
+                throw SourceException("HTTP $code for $current")
+            }
+            return connection
         }
-        val code = connection.responseCode
-        if (code !in 200..299) throw SourceException("HTTP $code for $url")
-        return connection
+        throw SourceException("Too many redirects for $url")
     }
 }
 

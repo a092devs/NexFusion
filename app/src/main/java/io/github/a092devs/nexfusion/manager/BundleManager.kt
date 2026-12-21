@@ -189,13 +189,21 @@ class BundleManager(private val context: Context, private val service: XposedSer
         }
     }
 
+    private val installLock = Any()
+
     /** Installs or updates a bundle. Blocking; call off the main thread. */
     fun install(
         input: InputStream,
         sourceId: String?,
         totalBytes: Long = -1L,
+        expectedSha256: String? = null,
+        maxBytes: Long = SourceClient.MAX_BUNDLE_BYTES,
+        enforceSignerMatch: Boolean = (sourceId != null),
         onProgress: ((downloaded: Long, total: Long) -> Unit)? = null,
-    ): InstalledBundle {
+    ): InstalledBundle = synchronized(installLock) {
+        if (totalBytes > maxBytes) {
+            throw InvalidBundleException("Bundle too large ($totalBytes bytes; max $maxBytes)")
+        }
         // Clean up any stale temporary bundle downloads older than 5 minutes
         context.cacheDir?.listFiles()?.forEach { file ->
             if (file.isFile && (file.name.endsWith(".tmp") || (file.name.startsWith("bundle") && file.name.endsWith(".apk")))) {
@@ -205,6 +213,7 @@ class BundleManager(private val context: Context, private val service: XposedSer
             }
         }
         val tmp = File.createTempFile("bundle", ".apk", context.cacheDir)
+        var createdLocal: File? = null
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             tmp.outputStream().use { output ->
@@ -213,13 +222,20 @@ class BundleManager(private val context: Context, private val service: XposedSer
                 while (true) {
                     val read = input.read(buffer)
                     if (read < 0) break
+                    downloaded += read
+                    if (downloaded > maxBytes) {
+                        throw InvalidBundleException("Bundle exceeded maximum allowed size ($maxBytes bytes)")
+                    }
                     digest.update(buffer, 0, read)
                     output.write(buffer, 0, read)
-                    downloaded += read
                     onProgress?.invoke(downloaded, totalBytes)
                 }
             }
-            val hash = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+            val fullHash = digest.digest().joinToString("") { "%02x".format(it) }
+            if (!expectedSha256.isNullOrBlank() && !fullHash.equals(expectedSha256.trim(), ignoreCase = true)) {
+                throw InvalidBundleException("Bundle checksum mismatch (expected ${expectedSha256.take(12)}, got ${fullHash.take(12)})")
+            }
+            val hash = fullHash.take(16)
 
             val manifest = BundleManifest.read(context.packageManager, tmp)
             if (manifest.id.contains("..") || manifest.id.contains("/") || manifest.id.contains("\\") || !manifest.id.matches(Regex("^[a-zA-Z0-9_.]+$"))) {
@@ -241,7 +257,6 @@ class BundleManager(private val context: Context, private val service: XposedSer
             )
             if (isRenamedMigration) {
                 migratedClash = clash
-                uninstall(clash!!)
                 clash = null
             }
             if (clash != null) throw InvalidBundleException(
@@ -250,11 +265,13 @@ class BundleManager(private val context: Context, private val service: XposedSer
             )
             val fileName = "${manifest.id}-$hash.apk"
             val local = File(localDir, fileName)
-            if (!local.exists() || local.length() != tmp.length()) {
-                if (local.exists()) local.setWritable(true)
+            val localExistedBefore = local.exists()
+            if (!localExistedBefore || local.length() != tmp.length()) {
+                if (localExistedBefore) local.setWritable(true)
                 tmp.copyTo(local, overwrite = true)
+                if (!localExistedBefore) createdLocal = local
             }
-            // Fails here, before anything is published, if the bundle's code cannot be loaded.
+            // Fails here, before anything is published or old bundle removed, if the bundle's code cannot be loaded.
             val apps = loadApps(local, manifest.entryClass)
 
             service?.let { svc ->
@@ -269,6 +286,16 @@ class BundleManager(private val context: Context, private val service: XposedSer
             }
 
             val previous = installed.find { it.id == manifest.id } ?: migratedClash
+            if (enforceSignerMatch &&
+                previous != null &&
+                previous.signingCertSha256.isNotEmpty() &&
+                manifest.signingCertSha256.isNotEmpty() &&
+                !previous.signingCertSha256.equals(manifest.signingCertSha256, ignoreCase = true)
+            ) {
+                throw InvalidBundleException(
+                    "Signing certificate mismatch for ${manifest.name}. Uninstall the existing bundle first if you trust the new signer."
+                )
+            }
             val bundle = InstalledBundle(
                 id = manifest.id,
                 name = manifest.name,
@@ -285,10 +312,11 @@ class BundleManager(private val context: Context, private val service: XposedSer
                 minManagerVersion = manifest.minManagerVersion,
                 maxManagerVersion = manifest.maxManagerVersion,
                 compatibilityWarning = compatibilityWarning,
+                signingCertSha256 = manifest.signingCertSha256,
                 targets = apps.filter { it.targets.isNotEmpty() }.associate { it.packageName to it.targets },
                 appIconColors = apps.mapNotNull { app -> app.appIconColor?.let { app.packageName to it } }.toMap(),
             )
-            val updated = installed.filter { it.id != bundle.id } + bundle
+            val updated = installed.filter { it.id != bundle.id && it.id != migratedClash?.id } + bundle
 
             registryPrefs?.let { BundleRegistry.write(it, updated) }
             BundleRegistry.write(localPrefs, updated)
@@ -299,9 +327,14 @@ class BundleManager(private val context: Context, private val service: XposedSer
                 .remove("uninstalled_${manifest.id}_time")
                 .apply()
 
-            if (previous != null && previous.fileName != fileName) deleteFiles(previous.fileName)
+            if (migratedClash != null && migratedClash.fileName != fileName) deleteFiles(migratedClash.fileName)
+            if (previous != null && previous !== migratedClash && previous.fileName != fileName) deleteFiles(previous.fileName)
+            createdLocal = null
             pruneOrphanBundles()
-            return bundle
+            return@synchronized bundle
+        } catch (t: Throwable) {
+            createdLocal?.delete()
+            throw t
         } finally {
             tmp.delete()
         }
