@@ -70,12 +70,13 @@
 ### NexFusion Extras (`a092devs/NexFusion-Extras`)
 
 <details>
-<summary><b>Social & Messaging (10 App Families)</b> — <i>Discord, Instagram, LinkedIn, Pinterest, Telegram, TikTok, TikTok Lite, Truecaller, WhatsApp, WhatsApp Business, X</i></summary>
+<summary><b>Social & Messaging (11 App Families)</b> — <i>Discord, Facebook, Instagram, LinkedIn, Pinterest, Telegram, TikTok, TikTok Lite, Truecaller, WhatsApp, WhatsApp Business, X</i></summary>
 <br>
 
 | App | Package | What's Included |
 |---|---|---|
 | **Discord** | `com.discord` | **Valenced** loader for newer Discord versions, live plugin installation, **Themes**, and plugin repositories |
+| **Facebook** | `com.facebook.katana` | In-app NexFusion settings, hide ads & feed clutter, hide Stories tray/suggested stories, disable auto-refresh, AMOLED dark theme, background playback, download Reels/Stories/videos, clean share links |
 | **Instagram** | `com.instagram.android` | Download posts/Reels/Stories/Highlights, hide ads, anonymous Story/DM/Live viewing, clean share links, Ghost mode |
 | **LinkedIn** | `com.linkedin.android` | Copy text, save documents as PDF, download media, hide ads/suggested posts, anonymous profile viewing |
 | **Pinterest** | `com.pinterest` | Download HD images and videos, hide sponsored pins, clean share links |
