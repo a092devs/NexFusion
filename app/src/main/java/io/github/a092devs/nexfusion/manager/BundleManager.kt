@@ -76,7 +76,12 @@ class BundleManager(private val context: Context, private val service: XposedSer
      * not associated with any actively registered bundle.
      */
     fun pruneOrphanBundles() {
-        val validFileNames = runCatching { installed.map { it.fileName }.toSet() }.getOrDefault(emptySet())
+        val validFileNames = runCatching {
+            val fromInstalled = installed.map { it.fileName }
+            val fromLocal = BundleRegistry.read(localPrefs).map { it.fileName }
+            (fromInstalled + fromLocal).toSet()
+        }.getOrDefault(emptySet())
+        if (validFileNames.isEmpty()) return
         localDir.listFiles()?.forEach { file ->
             if (file.isFile && file.name !in validFileNames && !file.name.endsWith(".tmp")) {
                 file.setWritable(true)

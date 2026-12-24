@@ -25,7 +25,7 @@ enum class SourceProvenance {
             return when {
                 lower.contains("morpheapp") -> OFFICIAL
                 lower.contains("a092devs/nexfusion") || lower.contains("a092devs") -> NEXFUSION
-                lower.contains("2eno") || lower.contains("crimera") || lower.contains("hoo-dles") -> COMMUNITY
+                lower.contains("2eno/nexfusion-patches") -> COMMUNITY
                 else -> CUSTOM
             }
         }

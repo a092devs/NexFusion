@@ -70,14 +70,7 @@ class MainHook : XposedModule() {
                         val apk = File(dir, bundle.fileName)
                         if (!apk.exists() || apk.length() == 0L) {
                             if (apk.exists()) apk.delete()
-                            val tmp = File(dir, "${bundle.fileName}.tmp")
-                            openRemoteFile(bundle.fileName).use { pfd ->
-                                FileInputStream(pfd.fileDescriptor).use { input ->
-                                    tmp.outputStream().use { input.copyTo(it) }
-                                }
-                            }
-                            if (!tmp.renameTo(apk)) throw IllegalStateException("Cannot store bundle ${bundle.id}")
-                            apk.setReadOnly()
+                            copyRemoteBundle(dir, bundle.fileName, apk)
                         }
                         val manifest = BundleManifest.read(sysCtx.packageManager, apk)
                         val (classLoader, apps) = BundleClassLoader.load(
@@ -246,14 +239,7 @@ class MainHook : XposedModule() {
                 runCatching { dpsApk.copyTo(apk, overwrite = true) }
             }
             if (!apk.exists() || apk.length() == 0L) {
-                val tmp = File(dir, "${bundle.fileName}.tmp")
-                openRemoteFile(bundle.fileName).use { pfd ->
-                    FileInputStream(pfd.fileDescriptor).use { input ->
-                        tmp.outputStream().use { input.copyTo(it) }
-                    }
-                }
-                if (!tmp.renameTo(apk)) throw IllegalStateException("Cannot store bundle ${bundle.id}")
-                apk.setReadOnly()
+                copyRemoteBundle(dir, bundle.fileName, apk)
             }
         }
         apk.setReadOnly()
@@ -323,14 +309,27 @@ class MainHook : XposedModule() {
         hook(status.getMethod("frameworkName")).intercept { framework }
     }
 
+    private fun copyRemoteBundle(dir: File, fileName: String, dest: File) {
+        val tmp = File(dir, "$fileName.tmp")
+        openRemoteFile(fileName).use { pfd ->
+            FileInputStream(pfd.fileDescriptor).use { input ->
+                tmp.outputStream().use { input.copyTo(it) }
+            }
+        }
+        if (tmp.length() == 0L) {
+            tmp.delete()
+            throw io.github.a092devs.nexfusion.core.InvalidBundleException("Empty or missing bundle file: $fileName")
+        }
+        if (!tmp.renameTo(dest)) throw IllegalStateException("Cannot store bundle $fileName")
+        dest.setReadOnly()
+    }
+
     private fun isPatchedApp(param: PackageReadyParam): Boolean = listOf(
         "app.morphe.extension.shared.Utils",
         "app.morphe.extension.shared.utils.Utils",
         "app.revanced.integrations.shared.Utils",
         "app.revanced.integrations.shared.utils.Utils",
         "app.revanced.extension.shared.Utils",
-        // Patched with Spotify patches.
-        "app.twoeno.extension.shared.Logger",
     ).any { runCatching { param.classLoader.loadClass(it) }.isSuccess }
 }
 

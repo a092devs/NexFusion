@@ -20,8 +20,8 @@ class MultiSourceArchitectureTest {
         assertEquals(SourceProvenance.NEXFUSION, SourceProvenance.fromUrl("a092devs/Nexfusion-Patches"))
         assertEquals(SourceProvenance.NEXFUSION, SourceProvenance.fromUrl("https://github.com/a092devs/NexFusion"))
         assertEquals(SourceProvenance.COMMUNITY, SourceProvenance.fromUrl("2eno/Nexfusion-Patches"))
-        assertEquals(SourceProvenance.COMMUNITY, SourceProvenance.fromUrl("https://github.com/crimera/piko"))
-        assertEquals(SourceProvenance.COMMUNITY, SourceProvenance.fromUrl("hoo-dles/morphe-patches"))
+        assertEquals(SourceProvenance.CUSTOM, SourceProvenance.fromUrl("https://github.com/crimera/piko"))
+        assertEquals(SourceProvenance.CUSTOM, SourceProvenance.fromUrl("hoo-dles/morphe-patches"))
         assertEquals(SourceProvenance.CUSTOM, SourceProvenance.fromUrl("random-dev/my-android-patches"))
         assertEquals(SourceProvenance.CUSTOM, SourceProvenance.fromUrl("https://example.com/custom-bundle.json"))
     }

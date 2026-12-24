@@ -11,17 +11,17 @@ class PatchSourceTest {
 
     @Test
     fun githubRepository() {
-        assertEquals("2eno/NexFusion", repo("2eno/NexFusion"))
-        assertEquals("2eno/NexFusion", repo("https://github.com/2eno/NexFusion"))
-        assertEquals("2eno/NexFusion", repo("https://github.com/2eno/NexFusion/"))
-        assertEquals("2eno/NexFusion", repo(" https://github.com/2eno/NexFusion.git "))
+        assertEquals("a092devs/NexFusion", repo("a092devs/NexFusion"))
+        assertEquals("a092devs/NexFusion", repo("https://github.com/a092devs/NexFusion"))
+        assertEquals("a092devs/NexFusion", repo("https://github.com/a092devs/NexFusion/"))
+        assertEquals("a092devs/NexFusion", repo(" https://github.com/a092devs/NexFusion.git "))
         assertEquals("some.org/patches_x", repo("some.org/patches_x"))
     }
 
     @Test
     fun jsonSourceIsNotARepository() {
         assertNull(repo("https://example.com/patches-bundle.json"))
-        assertNull(repo("https://github.com/2eno/NexFusion/releases/latest"))
+        assertNull(repo("https://github.com/a092devs/NexFusion/releases/latest"))
     }
 
     @Test

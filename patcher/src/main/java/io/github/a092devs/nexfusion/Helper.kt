@@ -208,7 +208,7 @@ fun injectSelfClassLoaderToHost(self: ClassLoader, host: ClassLoader, packagePre
     runCatching {
         val findClassMethod =
             XposedHelpers.findMethodExact(ClassLoader::class.java, "findClass", String::class.java)
-        val knownPrefixes = listOf(packagePrefix, "app.twoeno", "crimera.piko", "io.github.a092devs.nexfusion")
+        val knownPrefixes = listOf(packagePrefix, "crimera.piko", "io.github.a092devs.nexfusion")
         val currentParent = host.parent
         host.setObjectField("parent", object : ClassLoader(currentParent) {
             override fun findClass(name: String): Class<*> {
