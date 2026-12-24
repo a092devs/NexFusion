@@ -22,7 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Layers
@@ -200,8 +200,16 @@ private fun AppCardDetails(
 
             if (app.isInstalled && !app.isExcluded && app.inScope && onLaunch != null && onForceStop != null) {
                 val isMiuix = isMiuixStyle
-                val stopTint = MaterialTheme.colorScheme.error
-                val stopBg = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isMiuix) 0.55f else 0.72f)
+                val stopBg = if (isMiuix) {
+                    top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer.copy(alpha = 0.11f)
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                }
+                val stopTint = if (isMiuix) {
+                    top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                }
                 val launchBg = if (isMiuix) {
                     top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primaryContainer
                 } else {
@@ -229,7 +237,7 @@ private fun AppCardDetails(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.CheckBoxOutlineBlank,
+                            imageVector = Icons.Outlined.StopCircle,
                             contentDescription = stringResource(R.string.action_force_stop),
                             tint = stopTint,
                             modifier = Modifier.size(18.dp),

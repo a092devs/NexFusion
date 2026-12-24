@@ -5,6 +5,10 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.37
+
+- **UI & Visual Polish**: Refined the Force Stop action button with a neutral, theme-consistent pill and an updated icon across app cards and the app patches screen for a cleaner, more uniform UI.
+
 ## 5.1.36
 
 - **Bundle updates**: Fixed a `Bundle checksum mismatch` error when updating bundles from the Home tab by fetching fresh release metadata and checksums before downloading.

@@ -27,7 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -455,7 +455,7 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                 ThemedOutlinedButton(
                                     label = stringResource(R.string.action_force_stop),
                                     onClick = { viewModel.forceStopApp(packageName) },
-                                    leadingIcon = Icons.Rounded.CheckBoxOutlineBlank,
+                                    leadingIcon = Icons.Outlined.StopCircle,
                                     modifier = Modifier.weight(1f),
                                 )
                                 ThemedFilledButton(
