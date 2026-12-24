@@ -5,13 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -48,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,8 +58,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import io.github.a092devs.nexfusion.core.InstalledBundle
 import io.github.a092devs.nexfusion.core.R
 import io.github.a092devs.nexfusion.core.discovery.AppDiscovery
@@ -78,7 +68,6 @@ import io.github.a092devs.nexfusion.ui.ManagerViewModel
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.updates.AppSettings
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar as UnusedMiuixTopAppBar
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun PatchesScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
@@ -227,7 +216,9 @@ fun PatchesContent(
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             ThemedCompactFilledButton(
-                                                label = stringResource(R.string.action_update_all),
+                                                label = stringResource(
+                                                    if (state.sourcesWithUpdates.size == 1) R.string.action_update else R.string.action_update_all
+                                                ),
                                                 icon = icons.update,
                                                 loading = updatingAll,
                                                 onClick = onUpdateAll,

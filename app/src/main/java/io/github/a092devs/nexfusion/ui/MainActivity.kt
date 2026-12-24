@@ -25,13 +25,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -50,11 +49,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -74,9 +69,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,7 +87,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -100,7 +95,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.a092devs.nexfusion.ui.liquid.FluidFloatingBottomBar
@@ -124,17 +118,11 @@ import io.github.a092devs.nexfusion.ui.screens.ThemedDialog
 import io.github.a092devs.nexfusion.ui.theme.NexFusionTheme
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.updates.AppSettings
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
-import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBar as MiuixNavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiuixNavigationBarItem
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.highlight.Highlight
 import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class MainActivity : ComponentActivity() {
@@ -453,7 +441,14 @@ private fun ManagerApp(
     LaunchedEffect(Unit) {
         viewModel.messages.collect { msg ->
             snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(msg)
+            val result = snackbarHostState.showSnackbar(
+                message = msg.text,
+                actionLabel = msg.actionLabel,
+                duration = if (msg.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                msg.onAction?.invoke()
+            }
         }
     }
 
@@ -689,28 +684,34 @@ private fun ManagerApp(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                .padding(bottom = contentBottomPadding + 8.dp)
+                .padding(bottom = contentBottomPadding + 16.dp)
                 .padding(horizontal = 24.dp)
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = 560.dp),
         ) { data ->
-            val containerBg = if (isDark) {
-                Color(0xFF23272D)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
+            val isMiuix = isMiuixStyle
+            val containerBg = when {
+                isMiuix -> top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer
+                isDark -> Color(0xFF23272D)
+                else -> MaterialTheme.colorScheme.surfaceContainerHigh
             }
-            val textColor = if (isDark) {
-                Color(0xFFE6EDF3)
-            } else {
-                MaterialTheme.colorScheme.onSurface
+            val textColor = when {
+                isMiuix -> top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer
+                isDark -> Color(0xFFE6EDF3)
+                else -> MaterialTheme.colorScheme.onSurface
             }
             val borderColor = if (isDark) {
                 Color.White.copy(alpha = 0.12f)
             } else {
                 Color.Black.copy(alpha = 0.08f)
             }
+            val actionColor = if (isMiuix) {
+                top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.primary
+            }
 
-            Box(
+            Row(
                 modifier = Modifier
                     .shadow(
                         elevation = 8.dp,
@@ -721,17 +722,41 @@ private fun ManagerApp(
                     .clip(RoundedCornerShape(22.dp))
                     .background(containerBg)
                     .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(22.dp))
-                    .padding(horizontal = 22.dp, vertical = 13.dp),
-                contentAlignment = Alignment.Center,
+                    .padding(
+                        start = 20.dp,
+                        end = if (data.visuals.actionLabel != null) 12.dp else 20.dp,
+                        top = 12.dp,
+                        bottom = 12.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = data.visuals.message,
                     color = textColor,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
+                    textAlign = if (data.visuals.actionLabel != null) TextAlign.Start else TextAlign.Center,
                     lineHeight = 18.sp,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                data.visuals.actionLabel?.let { label ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(actionColor.copy(alpha = 0.14f))
+                            .clickable { data.performAction() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            color = actionColor,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             }
         }
 

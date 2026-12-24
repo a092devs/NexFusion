@@ -11,17 +11,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Layers
@@ -31,8 +32,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -70,6 +69,8 @@ fun AppCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     matchedPatches: List<String> = emptyList(),
+    onLaunch: (() -> Unit)? = null,
+    onForceStop: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val icon = if (app.isInstalled) {
@@ -91,7 +92,13 @@ fun AppCard(
                 .padding(horizontal = 16.dp, vertical = 5.dp),
             onClick = onClick,
         ) {
-            AppCardDetails(app = app, icon = icon, matchedPatches = matchedPatches)
+            AppCardDetails(
+                app = app,
+                icon = icon,
+                matchedPatches = matchedPatches,
+                onLaunch = onLaunch,
+                onForceStop = onForceStop,
+            )
         }
     } else {
         Card(
@@ -103,7 +110,13 @@ fun AppCard(
             shape = nexFusionCardShape(),
             border = nexFusionCardBorder(),
         ) {
-            AppCardDetails(app = app, icon = icon, matchedPatches = matchedPatches)
+            AppCardDetails(
+                app = app,
+                icon = icon,
+                matchedPatches = matchedPatches,
+                onLaunch = onLaunch,
+                onForceStop = onForceStop,
+            )
         }
     }
 }
@@ -113,6 +126,8 @@ private fun AppCardDetails(
     app: AppItemState,
     icon: ImageBitmap?,
     matchedPatches: List<String> = emptyList(),
+    onLaunch: (() -> Unit)? = null,
+    onForceStop: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Row(
@@ -178,6 +193,63 @@ private fun AppCardDetails(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                }
+            }
+
+            if (app.isInstalled && !app.isExcluded && app.inScope && onLaunch != null && onForceStop != null) {
+                val isMiuix = isMiuixStyle
+                val stopTint = MaterialTheme.colorScheme.error
+                val stopBg = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isMiuix) 0.55f else 0.72f)
+                val launchBg = if (isMiuix) {
+                    top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                }
+                val launchTint = if (isMiuix) {
+                    top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                }
+
+                Spacer(Modifier.width(8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .widthIn(min = 48.dp)
+                            .heightIn(min = 36.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(stopBg)
+                            .clickable(onClick = onForceStop)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckBoxOutlineBlank,
+                            contentDescription = stringResource(R.string.action_force_stop),
+                            tint = stopTint,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .widthIn(min = 48.dp)
+                            .heightIn(min = 36.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(launchBg)
+                            .clickable(onClick = onLaunch)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = stringResource(R.string.action_launch),
+                            tint = launchTint,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }

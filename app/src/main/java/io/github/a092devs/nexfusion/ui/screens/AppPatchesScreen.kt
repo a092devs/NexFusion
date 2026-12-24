@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +25,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -47,28 +48,21 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import kotlin.coroutines.cancellation.CancellationException
 import io.github.a092devs.nexfusion.core.R
 import io.github.a092devs.nexfusion.core.compatibility.CompatibilityEngine
 import io.github.a092devs.nexfusion.core.compatibility.CompatibilityStatus
@@ -80,7 +74,6 @@ import io.github.a092devs.nexfusion.ui.DesignTokens
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.ui.screens.ThemedFilledButton
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar as UnusedMiuixTopAppBar
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -460,13 +453,15 @@ fun AppPatchesScreen(viewModel: ManagerViewModel, packageName: String, navContro
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 ThemedOutlinedButton(
-                                    label = stringResource(R.string.action_launch),
-                                    onClick = { viewModel.launchApp(packageName) },
+                                    label = stringResource(R.string.action_force_stop),
+                                    onClick = { viewModel.forceStopApp(packageName) },
+                                    leadingIcon = Icons.Rounded.CheckBoxOutlineBlank,
                                     modifier = Modifier.weight(1f),
                                 )
                                 ThemedFilledButton(
-                                    label = stringResource(R.string.action_force_stop),
-                                    onClick = { viewModel.forceStopApp(packageName) },
+                                    label = stringResource(R.string.action_launch),
+                                    onClick = { viewModel.launchApp(packageName) },
+                                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
                                     modifier = Modifier.weight(1f),
                                 )
                             }

@@ -5,6 +5,13 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.36
+
+- **Bundle updates**: Fixed a `Bundle checksum mismatch` error when updating bundles from the Home tab by fetching fresh release metadata and checksums before downloading.
+- **Smart update button & progress**: Shows **Update** when a single patch source has an update and **Update all** when multiple sources have updates, with active source names shown during download progress and a **Changelog** button on the Home updates card.
+- **Home filter chips & app actions**: Added live counts to **All**, **Updates**, **Scope Issues**, and **Conflicts** filter chips, hid empty **Excluded**/**Conflicts** chips, added quick **Force stop** and **Launch** capsule buttons on Home app cards, and aligned **Force stop** (left) and **Launch** (right) buttons with matching icons across Material 3 and MIUIX themes.
+- **Snackbars**: Added extra clearance above the floating bottom navigation bar, themed snackbars for Material 3 and MIUIX, and added a **Retry** action button on failed bundle installs.
+
 ## 5.1.35
 
 - **Larger settings backups**: Raised the settings backup import size limit to 50 MB.

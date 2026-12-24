@@ -1,9 +1,7 @@
 package io.github.a092devs.nexfusion.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +28,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,12 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +54,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import io.github.a092devs.nexfusion.core.BuildConfig
@@ -74,15 +68,12 @@ import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardBorder
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardShape
 import io.github.a092devs.nexfusion.ui.DesignTokens
-import io.github.a092devs.nexfusion.ui.ProvideDesignSystem
 import io.github.a092devs.nexfusion.updates.AppInstaller
 import io.github.a092devs.nexfusion.updates.AppRelease
-import io.github.a092devs.nexfusion.updates.AppSettings
 import io.github.a092devs.nexfusion.updates.UpdateDownloadState
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar as UnusedMiuixTopAppBar
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class AppFilter {
     ALL,
@@ -110,6 +101,8 @@ fun HomeScreen(
         onSetAppIgnored = viewModel::setAppIgnored,
         onOpenPatches = onOpenPatches,
         onOpenApp = { navController.navigate("${MainActivity.DESTINATION_APP}/$it") },
+        onLaunchApp = viewModel::launchApp,
+        onForceStopApp = viewModel::forceStopApp,
         onDownloadUpdate = viewModel::downloadAndInstallUpdate,
         onToggleHideUninstalled = { viewModel.setHideUninstalledApps(!state.hideUninstalledApps) },
         onDismissStaleScope = viewModel::dismissStaleScopeDialog,
@@ -128,6 +121,8 @@ fun HomeContent(
     onSetAppIgnored: (String, Boolean) -> Unit = { _, _ -> },
     onOpenPatches: () -> Unit,
     onOpenApp: (String) -> Unit,
+    onLaunchApp: (String) -> Unit = {},
+    onForceStopApp: (String) -> Unit = {},
     onDownloadUpdate: (AppRelease) -> Unit = {},
     onToggleHideUninstalled: () -> Unit = {},
     onDismissStaleScope: () -> Unit = {},
@@ -307,8 +302,12 @@ fun HomeContent(
                 if (updates.isNotEmpty() && state.isActive) {
                     item {
                         val isDownloadingPatches = state.sourceDownloadProgress.isNotEmpty()
-                        val activeProgress = state.sourceDownloadProgress.values.firstOrNull()
-                        val primaryLabel = when {
+                        val activeEntry = state.sourceDownloadProgress.entries.firstOrNull()
+                        val activeProgress = activeEntry?.value
+                        val activeSourceName = activeEntry?.key?.let { sid ->
+                            state.sources.find { it.id == sid }?.name
+                        }
+                        val statusText = when {
                             activeProgress != null && activeProgress.isInstalling -> stringResource(R.string.source_installing)
                             activeProgress != null && activeProgress.progress >= 0f -> {
                                 val pct = (activeProgress.progress * 100).toInt()
@@ -325,11 +324,21 @@ fun HomeContent(
                             }
                             activeProgress != null -> stringResource(R.string.downloading)
                             state.busySources.isNotEmpty() -> stringResource(R.string.downloading)
+                            updates.size == 1 -> stringResource(R.string.action_update)
                             else -> stringResource(R.string.action_update_all)
+                        }
+                        val primaryLabel = if (activeSourceName != null && (isDownloadingPatches || state.busySources.isNotEmpty())) {
+                            "$activeSourceName: $statusText"
+                        } else {
+                            statusText
                         }
                         val primaryAction = if (isDownloadingPatches || state.busySources.isNotEmpty()) {
                             {}
                         } else onUpdateAll
+                        val updatesWithChangelog = updates.mapNotNull { src ->
+                            val rel = state.releases[src.id]?.getOrNull()
+                            if (rel != null && rel.changelog.isNotBlank()) src to rel else null
+                        }
 
                         val icons = appIcons()
                         ThemedCard(
@@ -389,6 +398,20 @@ fun HomeContent(
                                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
+                                    if (updatesWithChangelog.isNotEmpty()) {
+                                        ThemedCompactTonalButton(
+                                            label = stringResource(R.string.action_changelog),
+                                            onClick = {
+                                                val title = updatesWithChangelog.joinToString(" • ") { (src, rel) ->
+                                                    "${src.name} ${rel.version}"
+                                                }
+                                                val notes = updatesWithChangelog.joinToString("\n\n---\n\n") { (src, rel) ->
+                                                    if (updatesWithChangelog.size > 1) "### ${src.name} ${rel.version}\n\n${rel.changelog}" else rel.changelog
+                                                }
+                                                changelog = title to notes
+                                            },
+                                        )
+                                    }
                                     ThemedCompactTonalButton(
                                         label = stringResource(R.string.nav_patches),
                                         onClick = onOpenPatches,
@@ -470,54 +493,6 @@ fun HomeContent(
                         )
                     }
 
-                    // Filter Chips
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        item {
-                            ThemedChip(
-                                label = stringResource(R.string.filter_all),
-                                selected = selectedFilter == AppFilter.ALL,
-                                onClick = { selectedFilter = AppFilter.ALL },
-                            )
-                        }
-                        item {
-                            ThemedChip(
-                                label = stringResource(R.string.filter_updates),
-                                selected = selectedFilter == AppFilter.UPDATES,
-                                onClick = { selectedFilter = AppFilter.UPDATES },
-                            )
-                        }
-                        item {
-                            ThemedChip(
-                                label = stringResource(R.string.filter_scope),
-                                selected = selectedFilter == AppFilter.SCOPE,
-                                onClick = { selectedFilter = AppFilter.SCOPE },
-                            )
-                        }
-                        item {
-                            ThemedChip(
-                                label = if (state.ignoredPackages.isEmpty()) {
-                                    stringResource(R.string.filter_excluded)
-                                } else {
-                                    stringResource(R.string.filter_excluded_count, state.ignoredPackages.size)
-                                },
-                                selected = selectedFilter == AppFilter.EXCLUDED,
-                                onClick = { selectedFilter = AppFilter.EXCLUDED },
-                            )
-                        }
-                        item {
-                            ThemedChip(
-                                label = stringResource(R.string.filter_conflicts),
-                                selected = selectedFilter == AppFilter.CONFLICTS,
-                                onClick = { selectedFilter = AppFilter.CONFLICTS },
-                            )
-                        }
-                    }
-                }
-
                 val q = state.searchQuery.trim().lowercase()
                 val matchedPatchesFor: (String) -> List<String> = { pkg ->
                     if (q.isEmpty()) emptyList()
@@ -542,17 +517,84 @@ fun HomeContent(
                 val installedApps = state.appCatalog.filter { it.isInstalled && !it.isExcluded && matchesQuery(it) }
                 val supportedApps = state.appCatalog.filter { !it.isInstalled && !it.isExcluded && matchesQuery(it) }
                 val excludedApps = state.appCatalog.filter { it.isExcluded && matchesQuery(it) }
+                val updatesApps = installedApps.filter { app ->
+                    app.recommendedVersion != null &&
+                        app.installedVersionName != null &&
+                        VersionComparator.compare(app.installedVersionName, app.recommendedVersion) < 0
+                }
+                val scopeApps = installedApps.filter { !it.inScope }
+                val conflictApps = installedApps.filter { it.hasConflicts }
+
+                // Filter Chips
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item {
+                            ThemedChip(
+                                label = "${stringResource(R.string.filter_all)} (${installedApps.size})",
+                                selected = selectedFilter == AppFilter.ALL,
+                                onClick = { selectedFilter = AppFilter.ALL },
+                            )
+                        }
+                        item {
+                            ThemedChip(
+                                label = if (updatesApps.isEmpty()) {
+                                    stringResource(R.string.filter_updates)
+                                } else {
+                                    "${stringResource(R.string.filter_updates)} (${updatesApps.size})"
+                                },
+                                selected = selectedFilter == AppFilter.UPDATES,
+                                onClick = { selectedFilter = AppFilter.UPDATES },
+                            )
+                        }
+                        item {
+                            ThemedChip(
+                                label = if (scopeApps.isEmpty()) {
+                                    stringResource(R.string.filter_scope)
+                                } else {
+                                    "${stringResource(R.string.filter_scope)} (${scopeApps.size})"
+                                },
+                                selected = selectedFilter == AppFilter.SCOPE,
+                                onClick = { selectedFilter = AppFilter.SCOPE },
+                            )
+                        }
+                        if (state.ignoredPackages.isNotEmpty() || selectedFilter == AppFilter.EXCLUDED) {
+                            item {
+                                ThemedChip(
+                                    label = if (state.ignoredPackages.isEmpty()) {
+                                        stringResource(R.string.filter_excluded)
+                                    } else {
+                                        stringResource(R.string.filter_excluded_count, state.ignoredPackages.size)
+                                    },
+                                    selected = selectedFilter == AppFilter.EXCLUDED,
+                                    onClick = { selectedFilter = AppFilter.EXCLUDED },
+                                )
+                            }
+                        }
+                        if (conflictApps.isNotEmpty() || selectedFilter == AppFilter.CONFLICTS) {
+                            item {
+                                ThemedChip(
+                                    label = if (conflictApps.isEmpty()) {
+                                        stringResource(R.string.filter_conflicts)
+                                    } else {
+                                        "${stringResource(R.string.filter_conflicts)} (${conflictApps.size})"
+                                    },
+                                    selected = selectedFilter == AppFilter.CONFLICTS,
+                                    onClick = { selectedFilter = AppFilter.CONFLICTS },
+                                )
+                            }
+                        }
+                    }
+                }
 
                 val filteredApps = when (selectedFilter) {
                     AppFilter.ALL -> installedApps
-                    AppFilter.UPDATES -> installedApps.filter { app ->
-                        app.recommendedVersion != null &&
-                            app.installedVersionName != null &&
-                            VersionComparator.compare(app.installedVersionName, app.recommendedVersion) < 0
-                    }
-                    AppFilter.SCOPE -> installedApps.filter { !it.inScope }
+                    AppFilter.UPDATES -> updatesApps
+                    AppFilter.SCOPE -> scopeApps
                     AppFilter.EXCLUDED -> excludedApps
-                    AppFilter.CONFLICTS -> installedApps.filter { it.hasConflicts }
+                    AppFilter.CONFLICTS -> conflictApps
                 }
 
                 if (selectedFilter == AppFilter.EXCLUDED) {
@@ -585,6 +627,8 @@ fun HomeContent(
                                 app = app,
                                 matchedPatches = matchedPatchesFor(app.packageName),
                                 onClick = { onOpenApp(app.packageName) },
+                                onLaunch = { onLaunchApp(app.packageName) },
+                                onForceStop = { onForceStopApp(app.packageName) },
                             )
                         }
                     }

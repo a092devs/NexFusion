@@ -17,7 +17,6 @@ import io.github.a092devs.nexfusion.activity.SettingApplication
 import io.github.a092devs.nexfusion.core.AppLocale
 import io.github.a092devs.nexfusion.core.BuildConfig
 import io.github.a092devs.nexfusion.core.BundleManifest
-import io.github.a092devs.nexfusion.core.BundleRegistry
 import io.github.a092devs.nexfusion.core.CacheManager
 import io.github.a092devs.nexfusion.core.InstalledBundle
 import io.github.a092devs.nexfusion.core.ModuleStatus
@@ -80,6 +79,12 @@ data class PendingBundleImport(
     val author: String?,
     val description: String?,
     val installedVersion: String?,
+)
+
+data class SnackbarMessage(
+    val text: String,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null,
 )
 
 data class ManagerState(
@@ -185,7 +190,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     )
     val state: StateFlow<ManagerState> = _state.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    private val _messages = MutableSharedFlow<SnackbarMessage>(extraBufferCapacity = 8)
     /** One-off messages for a snackbar. */
     val messages = _messages.asSharedFlow()
 
@@ -267,11 +272,15 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     private val manager get() = BundleManager(context, _state.value.service)
 
     fun message(text: String) {
-        _messages.tryEmit(text)
+        _messages.tryEmit(SnackbarMessage(text))
     }
 
     fun message(resource: Int, vararg args: Any?) {
-        _messages.tryEmit(localizedString(resource, *args))
+        _messages.tryEmit(SnackbarMessage(localizedString(resource, *args)))
+    }
+
+    fun actionMessage(text: String, actionLabel: String, onAction: () -> Unit) {
+        _messages.tryEmit(SnackbarMessage(text, actionLabel, onAction))
     }
 
     /** Resolves a string with the language currently selected in Settings. */
@@ -733,7 +742,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val release = _state.value.releases[source.id]?.getOrNull() ?: SourceClient.latestRelease(source, includePrerelease = false)
+                    val release = runCatching {
+                        SourceClient.latestRelease(source, includePrerelease = false)
+                    }.getOrElse { err ->
+                        _state.value.releases[source.id]?.getOrNull() ?: throw err
+                    }
                     val totalBundles = release.bundles.size
                     val bundles = release.bundles.mapIndexed { index, (bundleName, url) ->
                         val connection = SourceClient.open(url)
@@ -812,7 +825,10 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 message(R.string.bundles_installed, bundles.joinToString { "${it.name} ${it.version}" })
                 requestMissingScope(bundles.flatMap { newApps(it, before) })
             }.onFailure { err ->
-                message(R.string.install_failed, err.message)
+                actionMessage(
+                    text = localizedString(R.string.install_failed, err.message),
+                    actionLabel = localizedString(R.string.action_retry),
+                ) { install(source) }
             }
             refresh()
         }
@@ -973,7 +989,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             } else {
                 localizedString(R.string.message_package_included, appName)
             }
-            _messages.tryEmit(msg)
+            message(msg)
             if (!ignored) {
                 requestMissingScope(listOf(packageName))
             } else {
@@ -996,7 +1012,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         val missing = runCatching { mgr.missingScope() }.getOrDefault(emptyList()).filter { it in packages }
         if (missing.isEmpty()) return
         mgr.requestScope(missing) { result ->
-            _messages.tryEmit(result)
+            message(result)
             viewModelScope.launch { refresh() }
         }
     }
