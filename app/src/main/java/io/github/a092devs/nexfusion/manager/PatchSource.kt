@@ -124,13 +124,27 @@ data class PatchSource(
             provenance = SourceProvenance.NEXFUSION,
         )
 
-        /** Suggestions available in the Add Source dialog. */
-        val SUGGESTED_SOURCES: List<PatchSource> = listOf(extras)
-        val PRESET_SOURCES = listOf(default)
+        /** The community NexFusion Patches repository (2eno). */
+        val twoeno = PatchSource(
+            id = "twoeno",
+            name = "2eno NexFusion Patches",
+            url = "2eno/NexFusion-Patches",
+            provenance = SourceProvenance.COMMUNITY,
+        )
 
-        /** Sorts the default NexFusion source first, then remaining sources alphabetically. */
+        /** Suggestions available in the Add Source dialog. */
+        val SUGGESTED_SOURCES: List<PatchSource> = listOf(twoeno)
+        val PRESET_SOURCES = listOf(default, extras)
+
+        /** Sorts NexFusion Patches first, NexFusion Extras second, then remaining sources alphabetically. */
         val DisplayComparator: Comparator<PatchSource> = compareBy(
-            { it.id != default.id },
+            {
+                when (it.id) {
+                    default.id -> 0
+                    extras.id -> 1
+                    else -> 2
+                }
+            },
             { it.name.lowercase() },
             { it.id },
         )
@@ -218,11 +232,17 @@ class SourceStore(context: Context) {
     private val prefs = context.getSharedPreferences("sources", Context.MODE_PRIVATE)
 
     fun all(): List<PatchSource> {
-        val raw = prefs.getString(KEY, null) ?: return listOf(PatchSource.default)
+        val raw = prefs.getString(KEY, null)
+        if (raw == null) {
+            val initial = listOf(PatchSource.default, PatchSource.extras)
+            prefs.edit().putBoolean(KEY_EXTRAS_SEEDED, true).apply()
+            write(initial)
+            return initial
+        }
         val loaded = runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).map { PatchSource.fromJson(array.getJSONObject(it)) }
-        }.getOrDefault(listOf(PatchSource.default))
+        }.getOrDefault(listOf(PatchSource.default, PatchSource.extras))
 
         val migrated = migrateSources(loaded).sortedWith(PatchSource.DisplayComparator)
         if (migrated != loaded) {
@@ -261,6 +281,19 @@ class SourceStore(context: Context) {
         if (!defaultIncluded) {
             result.add(0, PatchSource.default)
         }
+
+        // One-time seed of NexFusion Extras for existing users upgrading; stays removed if user deletes it later.
+        if (!prefs.getBoolean(KEY_EXTRAS_SEEDED, false)) {
+            val hasExtras = result.any {
+                it.id == PatchSource.extras.id ||
+                    it.githubRepository.equals("a092devs/NexFusion-Extras", ignoreCase = true)
+            }
+            if (!hasExtras) {
+                result.add(PatchSource.extras)
+            }
+            prefs.edit().putBoolean(KEY_EXTRAS_SEEDED, true).apply()
+        }
+
         return result.distinctBy { it.id }
     }
 
@@ -290,6 +323,7 @@ class SourceStore(context: Context) {
 
     private companion object {
         const val KEY = "sources"
+        const val KEY_EXTRAS_SEEDED = "extras_seeded_v1"
     }
 }
 

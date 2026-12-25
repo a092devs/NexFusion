@@ -5,6 +5,10 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.1.39
+
+- **NexFusion Extras** is now included by default alongside **NexFusion Patches**.
+
 ## 5.1.38
 
 - **Bundle Reliability**:
