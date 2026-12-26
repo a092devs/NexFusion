@@ -127,9 +127,24 @@
 
 ---
 
-## Links & Support
+## Upstream Credits
 
-- **Core Patches:** [a092devs/Nexfusion-Patches](https://github.com/a092devs/Nexfusion-Patches)
-- **Extras Patches:** [a092devs/NexFusion-Extras](https://github.com/a092devs/NexFusion-Extras)
+<details>
+<summary><b>View Upstream & Open-Source Credits</b> — <i>Frameworks & Bundle Attribution</i></summary>
+<br>
+
+NexFusion and its official patch bundles build on open-source frameworks and GPL-3.0 patches from the community:
+
+- **Per-App Ported Credits:** See the full Upstream Credits tables in [Nexfusion-Patches](https://github.com/a092devs/Nexfusion-Patches#upstream-credits) and [NexFusion-Extras](https://github.com/a092devs/NexFusion-Extras#upstream-credits).
+- **Frameworks & Core Libraries:** [LSPosed](https://github.com/LSPosed/LSPosed) • [DexKit](https://luckypray.org/DexKit/en/) • [Morphe](https://morphe.software) ([MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches)) • [ReVanced](https://revanced.app) • [Valenced](https://github.com/Valenced/valenced)
+
+</details>
+
+---
+
+## Links
+
+- **Core Bundle:** [a092devs/Nexfusion-Patches](https://github.com/a092devs/Nexfusion-Patches)
+- **Extras Bundle:** [a092devs/NexFusion-Extras](https://github.com/a092devs/NexFusion-Extras)
 - **Telegram:** [@NexFusion](https://t.me/NexFusion) • [@a092devs](https://t.me/a092devs)
 - **License:** [GPL-3.0](LICENSE)
