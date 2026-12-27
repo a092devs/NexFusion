@@ -102,7 +102,7 @@
 </details>
 
 <details>
-<summary><b>Utilities, Productivity & Sports (15 Apps)</b> — <i>1.1.1.1, 1DM, Adobe Scan, Alarmy, APKMirror Installer, Battery Guru, Google Play Store, Heart Rate Monitor, MacroDroid, NokoPrint, Proton VPN, Pydroid 3, ReadEra, SofaScore, WPS Office</i></summary>
+<summary><b>Utilities, Productivity & Sports (16 Apps)</b> — <i>1.1.1.1, 1DM, Adobe Scan, Alarmy, APKMirror Installer, Battery Guru, Google Play Store, Heart Rate Monitor, MacroDroid, NokoPrint, Proton VPN, Pydroid 3, ReadEra, SofaScore, TDM, WPS Office</i></summary>
 <br>
 
 | App | Package | What's Included |
@@ -121,6 +121,7 @@
 | **Pydroid 3** | `ru.iiec.pydroid3` | Unlock Premium features, AMOLED dark theme |
 | **ReadEra** | `org.readera` | Remove upgrade prompts, keep background TTS active |
 | **SofaScore** | `com.sofascore.results` | Remove ads, unlock VIP/Pro features, customize feed & layout |
+| **TDM** | `com.tdm.manager` | Unlock Premium, remove ads, disable telemetry, strict TLS |
 | **WPS Office** | `cn.wps.moffice_eng` | Unlock Premium & VIP features |
 
 </details>
