@@ -517,7 +517,16 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
 
-            val catalog = AppDiscovery.buildCatalog(context, bundles, missing.toSet(), syncedSources, ignored)
+            var catalog = AppDiscovery.buildCatalog(context, bundles, missing.toSet(), syncedSources, ignored)
+            val uninstalledIgnored = catalog.filter { it.isExcluded && !it.isInstalled }.map { it.packageName }
+            val effectiveIgnored = if (uninstalledIgnored.isNotEmpty()) {
+                uninstalledIgnored.forEach { pkg -> runCatching { mgr.setPackageIgnored(pkg, false) } }
+                val cleaned = runCatching { mgr.ignoredPackages }.getOrDefault(ignored - uninstalledIgnored.toSet())
+                catalog = AppDiscovery.buildCatalog(context, bundles, missing.toSet(), syncedSources, cleaned)
+                cleaned
+            } else {
+                ignored
+            }
             _state.update { state ->
                 state.copy(
                     sources = syncedSources,
@@ -525,7 +534,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                     hasLoadedBundles = true,
                     missingScope = missing,
                     staleScopePackages = unpromptedStale,
-                    ignoredPackages = ignored,
+                    ignoredPackages = effectiveIgnored,
                     appCatalog = catalog,
                     currentTheme = settings.theme,
                     currentThemeStyle = settings.themeStyle,

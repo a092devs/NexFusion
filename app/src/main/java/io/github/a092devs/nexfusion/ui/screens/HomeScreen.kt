@@ -516,7 +516,7 @@ fun HomeContent(
 
                 val installedApps = state.appCatalog.filter { it.isInstalled && !it.isExcluded && matchesQuery(it) }
                 val supportedApps = state.appCatalog.filter { !it.isInstalled && !it.isExcluded && matchesQuery(it) }
-                val excludedApps = state.appCatalog.filter { it.isExcluded && matchesQuery(it) }
+                val excludedApps = state.appCatalog.filter { it.isInstalled && it.isExcluded && matchesQuery(it) }
                 val updatesApps = installedApps.filter { app ->
                     app.recommendedVersion != null &&
                         app.installedVersionName != null &&
@@ -633,11 +633,11 @@ fun HomeContent(
                         }
                     }
 
-                    if (selectedFilter == AppFilter.ALL && supportedApps.isNotEmpty() && !state.hideUninstalledApps) {
+                    if (selectedFilter == AppFilter.ALL && excludedApps.isNotEmpty() && !state.hideUninstalledApps) {
                         item {
-                            SectionTitle(stringResource(R.string.category_supported_apps))
+                            SectionTitle(stringResource(R.string.excluded_apps_count, excludedApps.size))
                         }
-                        items(supportedApps, key = { it.packageName }) { app ->
+                        items(excludedApps, key = { "excluded_" + it.packageName }) { app ->
                             AppCard(
                                 app = app,
                                 matchedPatches = matchedPatchesFor(app.packageName),
@@ -646,11 +646,11 @@ fun HomeContent(
                         }
                     }
 
-                    if (selectedFilter == AppFilter.ALL && excludedApps.isNotEmpty()) {
+                    if (selectedFilter == AppFilter.ALL && supportedApps.isNotEmpty() && !state.hideUninstalledApps) {
                         item {
-                            SectionTitle(stringResource(R.string.excluded_apps_count, excludedApps.size))
+                            SectionTitle(stringResource(R.string.category_supported_apps))
                         }
-                        items(excludedApps, key = { "excluded_" + it.packageName }) { app ->
+                        items(supportedApps, key = { it.packageName }) { app ->
                             AppCard(
                                 app = app,
                                 matchedPatches = matchedPatchesFor(app.packageName),
@@ -979,6 +979,8 @@ private fun ActionCardContent(
             // FlowRow so two long (localized) labels wrap and stay tappable instead of squeezing.
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp),

@@ -514,29 +514,44 @@ fun ThemedFilledButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    val content: @Composable () -> Unit = {
+    val shape = RoundedCornerShape(18.dp)
+    if (isMiuixStyle) {
+        val bg = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimaryButton
+        val fg = if (enabled) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.disabledOnPrimaryButton
         Row(
+            modifier = modifier
+                .heightIn(min = 36.dp)
+                .clip(shape)
+                .background(bg)
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
             }
-            Text(label, maxLines = 1)
-        }
-    }
-    if (isMiuixStyle) {
-        MiuixButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-            content()
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     } else {
-        FilledTonalButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-            content()
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = modifier.heightIn(min = 36.dp),
+            enabled = enabled,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            shape = shape,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }
@@ -550,16 +565,17 @@ fun ThemedOutlinedButton(
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
 ) {
+    val shape = RoundedCornerShape(18.dp)
     if (isMiuixStyle) {
         val bg = MiuixTheme.colorScheme.surfaceContainerHighest
         val fg = MiuixTheme.colorScheme.onSurfaceContainerHighest
         Row(
             modifier = modifier
-                .heightIn(min = 40.dp)
-                .clip(RoundedCornerShape(50))
+                .heightIn(min = 36.dp)
+                .clip(shape)
                 .background(if (enabled) bg else bg.copy(alpha = 0.5f))
                 .clickable(enabled = enabled, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -568,20 +584,26 @@ fun ThemedOutlinedButton(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     tint = if (enabled) fg else fg.copy(alpha = 0.5f),
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(6.dp))
             }
             Text(
                 text = label,
                 color = if (enabled) fg else fg.copy(alpha = 0.5f),
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
             )
         }
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = modifier.heightIn(min = 36.dp),
+            enabled = enabled,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            shape = shape,
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -590,11 +612,11 @@ fun ThemedOutlinedButton(
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                 }
-                Text(label, maxLines = 1)
+                Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
     }
