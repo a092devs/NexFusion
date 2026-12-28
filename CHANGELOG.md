@@ -5,6 +5,14 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.2.01
+
+**Startup & Performance**
+- Lowered the heavy-app startup deferral threshold and reset cached timing on bundle updates so apps re-evaluate startup speed cleanly
+**Reliability & Concurrency**
+- Fixed multi-process and concurrent bundle update race conditions by synchronizing orphan bundle pruning, deferring stale file cleanup until after DEX remapping, and falling back to cached bundles while updates sync
+- Made DexKit preference cache access thread-safe and serialized background cache writes onto a single executor
+
 ## 5.2.00
 
 **Performance & Startup**

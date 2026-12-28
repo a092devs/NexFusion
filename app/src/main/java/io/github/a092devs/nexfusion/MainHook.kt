@@ -26,6 +26,11 @@ class MainHook : XposedModule() {
     private var targetPackageName: String? = null
     @Volatile
     private var isHookApplied = false
+    private val cleanupExecutor by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "NexFusion-Cleanup").apply { isDaemon = true }
+        }
+    }
 
     override fun onSystemServerStarting(param: SystemServerStartingParam) {
         val remotePrefs = runCatching { getRemotePreferences(BundleRegistry.PREFS_GROUP) }.getOrNull()
@@ -277,24 +282,7 @@ class MainHook : XposedModule() {
             .getOrNull()?.takeIf { it.exists() && it.canWrite() }
         val dir = ceDir ?: dpsDir ?: throw IllegalStateException("No writable bundle directory for ${app.packageName}")
 
-        // Clean up legacy codeCacheDir & stale bundles off the main thread
-        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-            Thread(r, "NexFusion-Cleanup").apply { isDaemon = true }
-        }.execute {
-            runCatching {
-                val legacyDir = File(app.codeCacheDir, "nexfusion")
-                if (legacyDir.exists()) legacyDir.deleteRecursively()
-            }
-            if (activeBundles.isNotEmpty()) {
-                dir.listFiles()?.forEach { file ->
-                    if (file.name != "nexfusion.log" && (activeBundles.none { file.name.startsWith(it.fileName) } || file.name.endsWith(".tmp"))) {
-                        file.delete()
-                    }
-                }
-            }
-        }
-
-        val apk = File(dir, bundle.fileName)
+        var apk = File(dir, bundle.fileName)
         val dpsApk = dpsDir?.let { File(it, bundle.fileName) }
 
         if (!apk.exists() || apk.length() == 0L) {
@@ -303,11 +291,26 @@ class MainHook : XposedModule() {
                 runCatching { dpsApk.copyTo(apk, overwrite = true) }
             }
             if (!apk.exists() || apk.length() == 0L) {
-                copyRemoteBundle(dir, bundle.fileName, apk)
+                val copyErr = runCatching { copyRemoteBundle(dir, bundle.fileName, apk) }.exceptionOrNull()
+                if (copyErr != null) {
+                    val fallback = dir.listFiles()
+                        ?.filter {
+                            it.name.startsWith("${bundle.id}-") &&
+                                it.name.endsWith(".apk") &&
+                                it.length() > 0L
+                        }
+                        ?.maxByOrNull { it.lastModified() }
+                    if (fallback != null) {
+                        PatcherLog.info { "Using cached bundle ${fallback.name} while ${bundle.fileName} syncs" }
+                        apk = fallback
+                    } else {
+                        throw copyErr
+                    }
+                }
             }
         }
         apk.setReadOnly()
-        if (dpsApk != null && (!dpsApk.exists() || dpsApk.length() != apk.length())) {
+        if (apk.name == bundle.fileName && dpsApk != null && (!dpsApk.exists() || dpsApk.length() != apk.length())) {
             runCatching {
                 apk.copyTo(dpsApk, overwrite = true)
                 dpsApk.setReadOnly()
@@ -318,6 +321,29 @@ class MainHook : XposedModule() {
         val (classLoader, apps) = BundleClassLoader.load(
             apk, manifest.entryClass, bundleParentClassLoader, remappedDex(dir, apk), app.classLoader
         )
+
+        // Clean up legacy codeCacheDir & stale bundles off the main thread after copy + remap complete
+        if (apk.name == bundle.fileName) {
+            cleanupExecutor.execute {
+                runCatching {
+                    val legacyDir = File(app.codeCacheDir, "nexfusion")
+                    if (legacyDir.exists()) legacyDir.deleteRecursively()
+                }
+                if (activeBundles.isNotEmpty()) {
+                    val now = System.currentTimeMillis()
+                    dir.listFiles()?.forEach { file ->
+                        val isStaleTmp = file.name.endsWith(".tmp") && (now - file.lastModified() >= 60_000L)
+                        val isInactive = activeBundles.none { file.name.startsWith(it.fileName) }
+                        if (file.name != "nexfusion.log" && (isInactive || isStaleTmp)) {
+                            if (!file.name.endsWith(".tmp") || isStaleTmp) {
+                                file.delete()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         val patches = apps.filter { it.packageName == app.packageName }
             .flatMap { it.patches.asList() }.toTypedArray()
         return BundleInfo(manifest.id, manifest.name, manifest.version, apk.path, classLoader) to patches

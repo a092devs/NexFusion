@@ -25,7 +25,7 @@ class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
 
     private var dirty = false
 
-    private val map = mutableMapOf<String, String>().apply {
+    private val map = java.util.concurrent.ConcurrentHashMap<String, String>().apply {
         pref?.let { runCatching { putAll(it.all as Map<String, String>) } }
         if (isEmpty() && dpsPref != null) {
             runCatching { putAll(dpsPref.all as Map<String, String>) }
@@ -70,10 +70,8 @@ class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
     fun saveCache() {
         if (!dirty) return
         dirty = false
-        val snapshot = synchronized(map) { HashMap(map) }
-        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-            Thread(r, "NexFusion-CacheSave").apply { isDaemon = true }
-        }.execute {
+        val snapshot = HashMap(map)
+        SAVE_EXECUTOR.execute {
             pref?.let { p ->
                 runCatching {
                     val edit = p.edit()
@@ -94,6 +92,13 @@ class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
                 }
             }
         }
+    }
+
+    private companion object {
+        val SAVE_EXECUTOR: java.util.concurrent.ExecutorService =
+            java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+                Thread(r, "NexFusion-CacheSave").apply { isDaemon = true }
+            }
     }
 }
 
@@ -173,7 +178,7 @@ open class PatchSession(
     }
 
     fun isHeavyStartup(): Boolean =
-        (cache.getString("last_apply_ms", "0")?.toLongOrNull() ?: 0L) >= 1500L
+        (cache.getString("last_apply_ms", "0")?.toLongOrNull() ?: 0L) >= 400L
 
     /** Records a bundle that could not be loaded at all. */
     fun reportBundleFailure(bundleName: String, error: Throwable) {
@@ -246,6 +251,7 @@ open class PatchSession(
         PatcherLog.state { "${bundle.id} cache ID: $id, cached ID: $cachedId, using cache: $isCached" }
 
         if (!isCached) {
+            cache.remove("last_apply_ms")
             // Only wipe DexKit's resolved method/class cache when the target app APK itself changed.
             // When only the bundle updates, keeping existing DexKit entries avoids a full DEX rescan.
             if (appChanged) {
