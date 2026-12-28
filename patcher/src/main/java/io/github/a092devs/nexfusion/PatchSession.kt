@@ -70,24 +70,28 @@ class SharedPrefCache(app: Application) : DexKitCacheBridge.Cache {
     fun saveCache() {
         if (!dirty) return
         dirty = false
-
-        pref?.let { p ->
-            runCatching {
-                val edit = p.edit()
-                edit.clear()
-                map.forEach { (k, v) ->
-                    edit.putString(k, v)
+        val snapshot = synchronized(map) { HashMap(map) }
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "NexFusion-CacheSave").apply { isDaemon = true }
+        }.execute {
+            pref?.let { p ->
+                runCatching {
+                    val edit = p.edit()
+                    edit.clear()
+                    snapshot.forEach { (k, v) ->
+                        edit.putString(k, v)
+                    }
+                    edit.apply()
                 }
-                edit.apply()
             }
-        }
 
-        dpsPref?.let { dps ->
-            runCatching {
-                val dpsEdit = dps.edit()
-                dpsEdit.clear()
-                map.forEach { (k, v) -> dpsEdit.putString(k, v) }
-                dpsEdit.apply()
+            dpsPref?.let { dps ->
+                runCatching {
+                    val dpsEdit = dps.edit()
+                    dpsEdit.clear()
+                    snapshot.forEach { (k, v) -> dpsEdit.putString(k, v) }
+                    dpsEdit.apply()
+                }
             }
         }
     }
@@ -150,7 +154,8 @@ open class PatchSession(
             val executor = PatchExecutor(
                 app, lpparam, xposed, bundle,
                 DexKitCacheBridge.create(bundle.id, lpparam.applicationInfo.sourceDir),
-                sessionAppliedPatches = sessionAppliedPatches
+                sessionAppliedPatches = sessionAppliedPatches,
+                negativeCache = cache,
             )
             try {
                 executor.executePatches(patches)
@@ -161,7 +166,14 @@ open class PatchSession(
             allOutcomes += executor.patchOutcomes
         }
         PatcherLog.state { "${lpparam.packageName}: applied ${bundle.id} in ${time}ms" }
+        val prevMax = cache.getString("last_apply_ms", "0")?.toLongOrNull() ?: 0L
+        if (time > prevMax) {
+            cache.putString("last_apply_ms", time.toString())
+        }
     }
+
+    fun isHeavyStartup(): Boolean =
+        (cache.getString("last_apply_ms", "0")?.toLongOrNull() ?: 0L) >= 1500L
 
     /** Records a bundle that could not be loaded at all. */
     fun reportBundleFailure(bundleName: String, error: Throwable) {
@@ -238,6 +250,8 @@ open class PatchSession(
             // When only the bundle updates, keeping existing DexKit entries avoids a full DEX rescan.
             if (appChanged) {
                 DexKitCacheBridge.clearCache(bundle.id)
+                val missPrefix = "${bundle.id}:miss"
+                cache.getAllKeys().filter { it.startsWith(missPrefix) }.forEach { cache.remove(it) }
                 cache.putString(appTimeKey, appTime)
                 showToast("NexFusion is initializing ${bundle.name}, please wait...")
             }

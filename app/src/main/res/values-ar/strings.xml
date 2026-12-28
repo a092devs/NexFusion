@@ -151,7 +151,7 @@
     <string name="filter_scope">مشاكل النطاق</string>
     <string name="tab_sources">المصادر</string>
     <string name="tab_bundles">الحزم</string>
-    <string name="theme_title">وضع الألوان</string>
+    <string name="theme_title">المظهر</string>
     <string name="theme_system">افتراضي النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
@@ -268,11 +268,11 @@
     <string name="error_download_failed">فشل التنزيل</string>
     <!-- Backup and Restore -->
     <string name="settings_backup_restore">النسخ الاحتياطي والاستعادة</string>
-    <string name="backup_patch_preferences_title">نسخ التفضيلات احتياطياً</string>
+    <string name="backup_patch_preferences_title">نسخ احتياطي</string>
     <string name="backup_patch_preferences_summary">تصدير حالات التصحيحات والتفضيلات إلى ملف JSON</string>
-    <string name="restore_patch_preferences_title">استعادة التفضيلات</string>
+    <string name="restore_patch_preferences_title">استعادة</string>
     <string name="restore_patch_preferences_summary">استيراد حالات التصحيحات والتفضيلات من ملف نسخ احتياطي</string>
-    <string name="restore_dialog_title">استعادة تفضيلات التصحيحات</string>
+    <string name="restore_dialog_title">استعادة النسخة الاحتياطية</string>
     <string name="restore_dialog_message">تم العثور على تفضيلات لـ %1$d تطبيق (%2$d خيار تصحيح). هل تريد استعادتها؟</string>
     <string name="action_restore">استعادة</string>
     <string name="message_backup_export_success">تم تصدير تفضيلات %1$d تطبيق (%2$d تصحيح)</string>

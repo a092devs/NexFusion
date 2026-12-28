@@ -19,36 +19,44 @@ object PatcherLog {
     @Volatile
     private var logFile: File? = null
     private val fileLock = Any()
+    private val logExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "NexFusion-Log").apply { isDaemon = true }
+    }
     private val timeFormat = ThreadLocal.withInitial {
         SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
     }
 
     /** Enables persistent rolling file logging inside the target app's private NexFusion directory. */
     fun initFileLogging(file: File) {
-        synchronized(fileLock) {
-            runCatching {
-                file.parentFile?.mkdirs()
-                if (file.exists() && file.length() > MAX_LOG_BYTES) {
-                    val tail = file.readText().takeLast((MAX_LOG_BYTES / 2).toInt())
-                    file.writeText(tail)
+        logFile = file
+        logExecutor.execute {
+            synchronized(fileLock) {
+                runCatching {
+                    file.parentFile?.mkdirs()
+                    if (file.exists() && file.length() > MAX_LOG_BYTES) {
+                        val tail = file.readText().takeLast((MAX_LOG_BYTES / 2).toInt())
+                        file.writeText(tail)
+                    }
                 }
-                logFile = file
             }
         }
     }
 
     private fun appendToFile(level: String, text: String, throwable: Throwable? = null) {
         val target = logFile ?: return
-        synchronized(fileLock) {
-            runCatching {
-                val ts = timeFormat.get()?.format(Date()) ?: ""
-                val sb = StringBuilder()
-                sb.append(ts).append(' ').append(level).append(' ').append(text).append('\n')
-                if (throwable != null) {
-                    sb.append(Log.getStackTraceString(throwable))
-                    if (!sb.endsWith("\n")) sb.append('\n')
+        val ts = timeFormat.get()?.format(Date()) ?: ""
+        val stack = if (throwable != null) Log.getStackTraceString(throwable) else null
+        logExecutor.execute {
+            synchronized(fileLock) {
+                runCatching {
+                    val sb = StringBuilder()
+                    sb.append(ts).append(' ').append(level).append(' ').append(text).append('\n')
+                    if (stack != null) {
+                        sb.append(stack)
+                        if (!stack.endsWith("\n")) sb.append('\n')
+                    }
+                    target.appendText(sb.toString())
                 }
-                target.appendText(sb.toString())
             }
         }
     }

@@ -143,6 +143,7 @@ open class PatchExecutor(
     val bundle: BundleInfo,
     val dexkit: DexKitCacheBridge.RecyclableBridge,
     val sessionAppliedPatches: MutableSet<String>? = null,
+    private val negativeCache: SharedPrefCache? = null,
 ) : IHook(xposed) {
     override val classLoader = lpparam.classLoader
 
@@ -440,31 +441,94 @@ open class PatchExecutor(
 
     private inline fun getDexClass(
         key: String, crossinline findFunc: DexKitBridge.() -> ClassData
-    ): DexClass = dexkit.getClassDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
-        ?: throw FingerprintNotFoundException(key)
+    ): DexClass {
+        val missKey = "${bundle.id}:miss:$key"
+        if (negativeCache?.getString(missKey, null) == "1") {
+            currentTracker()?.missingFingerprints?.add(key)
+            throw FingerprintNotFoundException(key)
+        }
+        return try {
+            dexkit.getClassDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+                ?: throw FingerprintNotFoundException(key)
+        } catch (e: FingerprintNotFoundException) {
+            negativeCache?.putString(missKey, "1")
+            throw e
+        }
+    }
 
     private inline fun getDexClasses(
         key: String, crossinline findFunc: DexKitBridge.() -> List<ClassData>
-    ): List<DexClass> = dexkit.getClassesDirectOrEmpty(
-        key, wrapFindList(key, findFunc) { it.descriptor })
+    ): List<DexClass> {
+        val missKey = "${bundle.id}:misslist:$key"
+        if (negativeCache?.getString(missKey, null) == "1") {
+            return emptyList()
+        }
+        val res = dexkit.getClassesDirectOrEmpty(key, wrapFindList(key, findFunc) { it.descriptor })
+        if (res.isEmpty()) {
+            negativeCache?.putString(missKey, "1")
+        }
+        return res
+    }
 
     private inline fun getDexMethod(
         key: String, crossinline findFunc: DexKitBridge.() -> MethodData
-    ): DexMethod = dexkit.getMethodDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
-        ?: throw FingerprintNotFoundException(key)
+    ): DexMethod {
+        val missKey = "${bundle.id}:miss:$key"
+        if (negativeCache?.getString(missKey, null) == "1") {
+            currentTracker()?.missingFingerprints?.add(key)
+            throw FingerprintNotFoundException(key)
+        }
+        return try {
+            dexkit.getMethodDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+                ?: throw FingerprintNotFoundException(key)
+        } catch (e: FingerprintNotFoundException) {
+            negativeCache?.putString(missKey, "1")
+            throw e
+        }
+    }
 
     private inline fun getDexField(
         key: String, crossinline findFunc: DexKitBridge.() -> FieldData
-    ): DexField = dexkit.getFieldDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
-        ?: throw FingerprintNotFoundException(key)
+    ): DexField {
+        val missKey = "${bundle.id}:miss:$key"
+        if (negativeCache?.getString(missKey, null) == "1") {
+            currentTracker()?.missingFingerprints?.add(key)
+            throw FingerprintNotFoundException(key)
+        }
+        return try {
+            dexkit.getFieldDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+                ?: throw FingerprintNotFoundException(key)
+        } catch (e: FingerprintNotFoundException) {
+            negativeCache?.putString(missKey, "1")
+            throw e
+        }
+    }
 
     private inline fun getDexMethods(
         key: String, crossinline findFunc: DexKitBridge.() -> List<MethodData>
-    ): List<DexMethod> = dexkit.getMethodsDirectOrEmpty(
-        key, wrapFindList(key, findFunc) { it.descriptor })
+    ): List<DexMethod> {
+        val missKey = "${bundle.id}:misslist:$key"
+        if (negativeCache?.getString(missKey, null) == "1") {
+            return emptyList()
+        }
+        val res = dexkit.getMethodsDirectOrEmpty(key, wrapFindList(key, findFunc) { it.descriptor })
+        if (res.isEmpty()) {
+            negativeCache?.putString(missKey, "1")
+        }
+        return res
+    }
 
     private inline fun getDexFields(
         key: String, crossinline findFunc: DexKitBridge.() -> List<FieldData>
-    ): List<DexField> = dexkit.getFieldsDirectOrEmpty(
-        key, wrapFindList(key, findFunc) { it.descriptor })
+    ): List<DexField> {
+        val missKey = "${bundle.id}:misslist:$key"
+        if (negativeCache?.getString(missKey, null) == "1") {
+            return emptyList()
+        }
+        val res = dexkit.getFieldsDirectOrEmpty(key, wrapFindList(key, findFunc) { it.descriptor })
+        if (res.isEmpty()) {
+            negativeCache?.putString(missKey, "1")
+        }
+        return res
+    }
 }

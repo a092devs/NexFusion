@@ -5,6 +5,17 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.2.00
+
+**Performance & Startup**
+- Automatic post-startup deferral for heavy apps to prevent startup ANRs
+- Negative fingerprint caching to skip repeated DEX scans for unsupported lookups
+- Background offloading for file logging, cache persistence, and bundle cleanup
+
+**Reliability & Boot Support**
+- Direct Boot unlock retry for early-boot apps
+- Multi-process safe bundle copying and DEX remapping across restarts and multi-process launches
+
 ## 5.1.40
 
 - Hide excluded apps under the **All** view when **Hide uninstalled apps** is enabled.

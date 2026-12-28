@@ -145,7 +145,7 @@
     <string name="filter_scope">作用域问题</string>
     <string name="tab_sources">补丁源</string>
     <string name="tab_bundles">补丁包</string>
-    <string name="theme_title">颜色模式</string>
+    <string name="theme_title">主题</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
@@ -262,11 +262,11 @@
     <string name="error_download_failed">下载失败</string>
     <!-- 备份与恢复 -->
     <string name="settings_backup_restore">备份与恢复</string>
-    <string name="backup_patch_preferences_title">备份偏好设置</string>
+    <string name="backup_patch_preferences_title">备份</string>
     <string name="backup_patch_preferences_summary">将补丁状态与偏好设置导出为 JSON 文件</string>
-    <string name="restore_patch_preferences_title">恢复偏好设置</string>
+    <string name="restore_patch_preferences_title">恢复</string>
     <string name="restore_patch_preferences_summary">从备份文件中导入补丁状态与偏好设置</string>
-    <string name="restore_dialog_title">恢复补丁偏好设置</string>
+    <string name="restore_dialog_title">恢复备份</string>
     <string name="restore_dialog_message">找到 %1$d 个应用的偏好设置（共 %2$d 个补丁开关）。是否立即恢复？</string>
     <string name="action_restore">恢复</string>
     <string name="message_backup_export_success">已导出 %1$d 个应用的偏好设置（%2$d 个补丁）</string>

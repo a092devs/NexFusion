@@ -131,70 +131,131 @@ class MainHook : XposedModule() {
                 return@inContext
             }
 
-            // Fallback / persistent bundle cache for idle, doze, direct-boot, or binder disconnect resilience
-            val localPrefs = runCatching {
-                app.getSharedPreferences("nexfusion_bundles", Application.MODE_PRIVATE)
-            }.getOrNull()
-            val dpsPrefs = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                runCatching { app.createDeviceProtectedStorageContext()?.getSharedPreferences("nexfusion_bundles", Application.MODE_PRIVATE) }.getOrNull()
-            } else null
+            fun applyPatchesNow(): Boolean {
+                val curRemotePrefs = runCatching { getRemotePreferences(BundleRegistry.PREFS_GROUP) }.getOrNull()
+                val curRemoteBundles = curRemotePrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() }
+                    ?: runCatching { BundleRegistry.read(getRemotePreferences(PrefKeys.BUNDLES_GROUP)) }.getOrNull()
 
-            val bundles = if (remoteBundles != null && remoteBundles.isNotEmpty()) {
-                localPrefs?.let { runCatching { BundleRegistry.write(it, remoteBundles) } }
-                dpsPrefs?.let { runCatching { BundleRegistry.write(it, remoteBundles) } }
-                remoteBundles
-            } else {
-                val cached = (localPrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() } ?: emptyList())
-                    .ifEmpty {
-                        dpsPrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() } ?: emptyList()
-                    }
-                if (cached.isNotEmpty()) {
-                    PatcherLog.info { "NexFusion: using locally cached bundles for ${param.packageName} (offline/direct-boot fallback)" }
-                    cached
+                // Fallback / persistent bundle cache for idle, doze, direct-boot, or binder disconnect resilience
+                val localPrefs = runCatching {
+                    app.getSharedPreferences("nexfusion_bundles", Application.MODE_PRIVATE)
+                }.getOrNull()
+                val dpsPrefs = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                    runCatching { app.createDeviceProtectedStorageContext()?.getSharedPreferences("nexfusion_bundles", Application.MODE_PRIVATE) }.getOrNull()
+                } else null
+
+                val bundles = if (curRemoteBundles != null && curRemoteBundles.isNotEmpty()) {
+                    localPrefs?.let { runCatching { BundleRegistry.write(it, curRemoteBundles) } }
+                    dpsPrefs?.let { runCatching { BundleRegistry.write(it, curRemoteBundles) } }
+                    curRemoteBundles
                 } else {
-                    remoteBundles ?: emptyList()
+                    val cached = (localPrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() } ?: emptyList())
+                        .ifEmpty {
+                            dpsPrefs?.let { runCatching { BundleRegistry.read(it) }.getOrNull() } ?: emptyList()
+                        }
+                    if (cached.isNotEmpty()) {
+                        PatcherLog.info { "NexFusion: using locally cached bundles for ${param.packageName} (offline/direct-boot fallback)" }
+                        cached
+                    } else {
+                        curRemoteBundles ?: emptyList()
+                    }
+                }
+
+                val matchingBundles = bundles.filter { it.enabled && param.packageName in it.apps }
+                if (matchingBundles.isEmpty()) return false
+
+                resourceMappings = object : ResourceFinder {
+                    override operator fun get(type: String, name: String): Int {
+                        val id = app.resources.getIdentifier(name, type, app.packageName)
+                        if (id == 0) throw Exception("Could not find resource type: $type name: $name")
+                        return id
+                    }
+                }
+                val verbosePref = curRemotePrefs?.let {
+                    runCatching { it.getBoolean(PrefKeys.VERBOSE_LOGGING, false) }.getOrDefault(false)
+                } ?: false
+                PatcherLog.verbose = BuildConfig.DEBUG || verbosePref
+                runCatching {
+                    val logDir = runCatching { File(app.filesDir, "nexfusion").apply { mkdirs() } }
+                        .getOrNull()?.takeIf { it.exists() && it.canWrite() }
+                        ?: if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                            File(app.createDeviceProtectedStorageContext()?.filesDir, "nexfusion").apply { mkdirs() }
+                        } else null
+                    if (logDir != null) PatcherLog.initFileLogging(File(logDir, "nexfusion.log"))
+                }
+
+                val isUserUnlocked = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N ||
+                    (app.getSystemService(android.os.UserManager::class.java)?.isUserUnlocked != false)
+                val session = PatchSession(app, param, this, BuildConfig.COMMIT_HASH, BuildConfig.DEBUG)
+                val loaded = matchingBundles.mapNotNull { bundle ->
+                    runCatching { loadBundle(app, bundle, matchingBundles) }
+                        .onFailure { err ->
+                            if (!isUserUnlocked) {
+                                PatcherLog.warn { "Deferring bundle ${bundle.name} until user unlock: ${err.message}" }
+                            } else {
+                                session.reportBundleFailure(bundle.name, err)
+                            }
+                        }
+                        .getOrNull()
+                }
+                // Register every bundle's resources before any patch adds them to a context.
+                loaded.forEach { (info, _) -> BundleResources.register(info.apkPath) }
+                // If this app previously took >=1500ms to apply, run only early init patches in
+                // attachBaseContext and post the rest to the front of the main Looper so BindApp
+                // completes immediately without triggering startup ANRs.
+                if (session.isHeavyStartup()) {
+                    val deferred = mutableListOf<Pair<BundleInfo, Array<Patch>>>()
+                    loaded.forEach { (info, patches) ->
+                        val early = patches.filter { it.name.isEmpty() || it.name.startsWith("<") }.toTypedArray()
+                        val rest = patches.filter { it.name.isNotEmpty() && !it.name.startsWith("<") }.toTypedArray()
+                        if (early.isNotEmpty()) {
+                            runCatching { session.apply(info, early) }
+                                .onFailure { session.reportBundleFailure(info.name, it) }
+                        }
+                        if (rest.isNotEmpty()) {
+                            deferred.add(info to rest)
+                        }
+                    }
+                    if (deferred.isNotEmpty()) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).postAtFrontOfQueue {
+                            deferred.forEach { (info, patches) ->
+                                runCatching { session.apply(info, patches) }
+                                    .onFailure { session.reportBundleFailure(info.name, it) }
+                            }
+                            session.finish()
+                        }
+                    } else {
+                        session.finish()
+                    }
+                } else {
+                    // A bundle that throws while applying must not abort the others, and the session must
+                    // always finish: finish() persists the fingerprint cache, and without that every start
+                    // of the app would re-run every finder and toast again.
+                    loaded.forEach { (info, patches) ->
+                        runCatching { session.apply(info, patches) }
+                            .onFailure { session.reportBundleFailure(info.name, it) }
+                    }
+                    session.finish()
+                }
+                return loaded.isNotEmpty()
+            }
+
+            val applied = applyPatchesNow()
+            val um = app.getSystemService(android.os.UserManager::class.java)
+            if (!applied && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N && um != null && !um.isUserUnlocked) {
+                val unlockReceiver = object : android.content.BroadcastReceiver() {
+                    override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                        runCatching { app.unregisterReceiver(this) }
+                        runCatching { applyPatchesNow() }
+                    }
+                }
+                runCatching {
+                    app.registerReceiver(
+                        unlockReceiver,
+                        android.content.IntentFilter(android.content.Intent.ACTION_USER_UNLOCKED),
+                    )
                 }
             }
-
-            val matchingBundles = bundles.filter { it.enabled && param.packageName in it.apps }
-            if (matchingBundles.isEmpty()) return@inContext
-
-            resourceMappings = object : ResourceFinder {
-                override operator fun get(type: String, name: String): Int {
-                    val id = app.resources.getIdentifier(name, type, app.packageName)
-                    if (id == 0) throw Exception("Could not find resource type: $type name: $name")
-                    return id
-                }
-            }
-            val verbosePref = remotePrefs?.let {
-                runCatching { it.getBoolean(PrefKeys.VERBOSE_LOGGING, false) }.getOrDefault(false)
-            } ?: false
-            PatcherLog.verbose = BuildConfig.DEBUG || verbosePref
-            runCatching {
-                val logDir = runCatching { File(app.filesDir, "nexfusion").apply { mkdirs() } }
-                    .getOrNull()?.takeIf { it.exists() && it.canWrite() }
-                    ?: if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                        File(app.createDeviceProtectedStorageContext()?.filesDir, "nexfusion").apply { mkdirs() }
-                    } else null
-                if (logDir != null) PatcherLog.initFileLogging(File(logDir, "nexfusion.log"))
-            }
-
-            val session = PatchSession(app, param, this, BuildConfig.COMMIT_HASH, BuildConfig.DEBUG)
-            val loaded = matchingBundles.mapNotNull { bundle ->
-                runCatching { loadBundle(app, bundle, matchingBundles) }
-                    .onFailure { session.reportBundleFailure(bundle.name, it) }
-                    .getOrNull()
-            }
-            // Register every bundle's resources before any patch adds them to a context.
-            loaded.forEach { (info, _) -> BundleResources.register(info.apkPath) }
-            // A bundle that throws while applying must not abort the others, and the session must
-            // always finish: finish() persists the fingerprint cache, and without that every start
-            // of the app would re-run every finder and toast again.
-            loaded.forEach { (info, patches) ->
-                runCatching { session.apply(info, patches) }
-                    .onFailure { session.reportBundleFailure(info.name, it) }
-            }
-            session.finish()
         }
     }
 
@@ -216,17 +277,20 @@ class MainHook : XposedModule() {
             .getOrNull()?.takeIf { it.exists() && it.canWrite() }
         val dir = ceDir ?: dpsDir ?: throw IllegalStateException("No writable bundle directory for ${app.packageName}")
 
-        // Clean up legacy codeCacheDir if present to reclaim storage
-        runCatching {
-            val legacyDir = File(app.codeCacheDir, "nexfusion")
-            if (legacyDir.exists()) legacyDir.deleteRecursively()
-        }
-
-        // Only prune files if activeBundles is not empty to avoid wiping cached bundles on IPC disconnect
-        if (activeBundles.isNotEmpty()) {
-            dir.listFiles()?.forEach { file ->
-                // Bundle APKs and the dex files remapped from them start with the bundle's file name.
-                if (file.name != "nexfusion.log" && (activeBundles.none { file.name.startsWith(it.fileName) } || file.name.endsWith(".tmp"))) file.delete()
+        // Clean up legacy codeCacheDir & stale bundles off the main thread
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "NexFusion-Cleanup").apply { isDaemon = true }
+        }.execute {
+            runCatching {
+                val legacyDir = File(app.codeCacheDir, "nexfusion")
+                if (legacyDir.exists()) legacyDir.deleteRecursively()
+            }
+            if (activeBundles.isNotEmpty()) {
+                dir.listFiles()?.forEach { file ->
+                    if (file.name != "nexfusion.log" && (activeBundles.none { file.name.startsWith(it.fileName) } || file.name.endsWith(".tmp"))) {
+                        file.delete()
+                    }
+                }
             }
         }
 
@@ -310,7 +374,7 @@ class MainHook : XposedModule() {
     }
 
     private fun copyRemoteBundle(dir: File, fileName: String, dest: File) {
-        val tmp = File(dir, "$fileName.tmp")
+        val tmp = File(dir, "$fileName.${android.os.Process.myPid()}.tmp")
         openRemoteFile(fileName).use { pfd ->
             FileInputStream(pfd.fileDescriptor).use { input ->
                 tmp.outputStream().use { input.copyTo(it) }
@@ -318,9 +382,14 @@ class MainHook : XposedModule() {
         }
         if (tmp.length() == 0L) {
             tmp.delete()
+            if (dest.exists() && dest.length() > 0L) return
             throw io.github.a092devs.nexfusion.core.InvalidBundleException("Empty or missing bundle file: $fileName")
         }
-        if (!tmp.renameTo(dest)) throw IllegalStateException("Cannot store bundle $fileName")
+        if (!tmp.renameTo(dest)) {
+            tmp.delete()
+            if (dest.exists() && dest.length() > 0L) return
+            throw IllegalStateException("Cannot store bundle $fileName")
+        }
         dest.setReadOnly()
     }
 

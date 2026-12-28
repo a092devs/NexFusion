@@ -64,9 +64,12 @@ class XposedDexRemapper(
                 Rewriter { type -> rename(type) }
         })
         val remapped = classes.map { rewriter.classDefRewriter.rewrite(it) }
-        val tmp = File(out.path + ".tmp")
+        val tmp = File.createTempFile(out.name + ".", ".tmp", out.parentFile)
         DexPool.writeTo(FileDataStore(tmp), ImmutableDexFile(opcodes, remapped))
-        if (!tmp.renameTo(out)) throw IllegalStateException("Cannot write $out")
+        if (!tmp.renameTo(out)) {
+            tmp.delete()
+            if (!out.exists() || out.length() == 0L) throw IllegalStateException("Cannot write $out")
+        }
         return true
     }
 
