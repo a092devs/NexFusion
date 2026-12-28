@@ -34,6 +34,8 @@ jobs:
 
           errors = []
           for path in sorted(glob.glob("app/src/main/res/values-*/strings.xml")):
+              if os.path.basename(os.path.dirname(path)) == "values-night":
+                  continue
               try:
                   root = ET.parse(path).getroot()
               except ET.ParseError as e:
@@ -50,6 +52,9 @@ jobs:
                       actual = sorted(fmt_re.findall(el.text or ""))
                       if expected != actual:
                           errors.append(f"{path}: format mismatch on '{name}': expected {expected}, got {actual}")
+              missing = sorted(set(base_strings.keys()) - seen)
+              if missing:
+                  errors.append(f"{path}: missing {len(missing)} key(s): {', '.join(missing[:10])}")
 
           if errors:
               print("\n".join(errors))
