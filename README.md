@@ -102,7 +102,7 @@
 </details>
 
 <details>
-<summary><b>Utilities, Productivity & Sports (16 Apps)</b> — <i>1.1.1.1, 1DM, Adobe Scan, Alarmy, APKMirror Installer, Battery Guru, Google Play Store, Heart Rate Monitor, MacroDroid, NokoPrint, Proton VPN, Pydroid 3, ReadEra, SofaScore, TDM, WPS Office</i></summary>
+<summary><b>Browsers, Utilities, Productivity & Sports (18 Apps)</b> — <i>1.1.1.1, 1DM, Adobe Scan, Alarmy, APKMirror Installer, Battery Guru, Brave Browser, Google Play Store, Heart Rate Monitor, Life360, MacroDroid, NokoPrint, Proton VPN, Pydroid 3, ReadEra, SofaScore, TDM, WPS Office</i></summary>
 <br>
 
 | App | Package | What's Included |
@@ -113,8 +113,10 @@
 | **Alarmy** | `droom.sleepIfUCan` | Unlock Premium features |
 | **APKMirror Installer** | `com.apkmirror.helper.prod` | Unlock Ultimate Ad-Free & Android TV |
 | **Battery Guru** | `com.paget96.batteryguru` | Unlock Premium, disable ads & consent, analytics, crash reporting, CrashGuard, and update checks |
+| **Brave Browser** | `com.brave.browser` | AMOLED dark theme, external download manager, userscripts, tab & UI customization, privacy and browsing tweaks |
 | **Google Play Store** | `com.android.vending` | Hide ads & promotions, sort search results, clean account & manage menus, customize navigation tabs, block self-updates, AMOLED theme |
 | **Heart Rate Monitor** | `heartratemonitor.heartrate.pulse.pulseapp` | Disable AppLovin MAX, AdMob, and Bigo ads and skip splash ad wait |
+| **Life360** | `com.life360.android.safetymapd` | Unlock Platinum membership UI, disable ads, faster 1s location update cadence |
 | **MacroDroid** | `com.arlosoft.macrodroid` | Unlock Pro features |
 | **NokoPrint** | `com.nokoprint` | Block ads & trackers, skip welcome screen |
 | **Proton VPN** | `ch.protonvpn.android` | Hide upgrade prompts, unlock NetShield toggles, Guest mode |
