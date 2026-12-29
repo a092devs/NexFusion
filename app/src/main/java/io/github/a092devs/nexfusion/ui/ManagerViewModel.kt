@@ -114,6 +114,7 @@ data class ManagerState(
     val currentTheme: String = AppSettings.THEME_SYSTEM,
     val currentThemeStyle: String = AppSettings.THEME_STYLE_MATERIAL3,
     val currentColorScheme: String = AppSettings.COLOR_SCHEME_DEFAULT,
+    val showUiOnboarding: Boolean = false,
     /** App language code (e.g. "en", "zh-CN", "ar", "hi", or OTA-discovered code). */
     val currentLanguage: String = AppPreferenceNames.LANGUAGE_ENGLISH,
     val availableLanguages: List<String> = AppPreferenceNames.LANGUAGES,
@@ -123,6 +124,8 @@ data class ManagerState(
     val floatingBarTranslucent: Boolean = AppPreferenceNames.DEFAULT_FLOATING_BAR_TRANSLUCENT,
     /** Whether to hide uninstalled applications from the Home screen. */
     val hideUninstalledApps: Boolean = false,
+    val appListMode: String = AppPreferenceNames.APP_LIST_STANDARD,
+    val showPackageName: Boolean = true,
     val verboseLogging: Boolean = false,
     /** Packages explicitly excluded/ignored from patching by the user. */
     val ignoredPackages: Set<String> = emptySet(),
@@ -180,10 +183,13 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             currentTheme = settings.theme,
             currentThemeStyle = settings.themeStyle,
             currentColorScheme = settings.colorScheme,
+            showUiOnboarding = !settings.hasCompletedUiOnboarding,
             currentLanguage = settings.language,
             floatingNavigation = settings.miuixFloatingNavigation,
             floatingBarTranslucent = settings.miuixFloatingBarTranslucent,
             hideUninstalledApps = settings.hideUninstalledApps,
+            appListMode = settings.appListMode,
+            showPackageName = settings.showPackageName,
             verboseLogging = settings.verboseLogging,
             releases = loadInitialReleases(),
         )
@@ -302,6 +308,18 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         _state.update { it.copy(currentThemeStyle = normalized) }
     }
 
+    fun completeUiOnboarding(style: String) {
+        val normalized = AppPreferenceNames.normalizeStyle(style)
+        settings.themeStyle = normalized
+        settings.hasCompletedUiOnboarding = true
+        _state.update {
+            it.copy(
+                currentThemeStyle = normalized,
+                showUiOnboarding = false,
+            )
+        }
+    }
+
     /** Selects the accent colour scheme applied to both design systems. */
     fun setColorScheme(scheme: String) {
         val normalized = AppPreferenceNames.normalizeColorScheme(scheme)
@@ -362,6 +380,17 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     fun setHideUninstalledApps(hide: Boolean) {
         settings.hideUninstalledApps = hide
         _state.update { it.copy(hideUninstalledApps = hide) }
+    }
+
+    fun setAppListMode(mode: String) {
+        val normalized = AppPreferenceNames.normalizeAppListMode(mode)
+        settings.appListMode = normalized
+        _state.update { it.copy(appListMode = normalized) }
+    }
+
+    fun setShowPackageName(show: Boolean) {
+        settings.showPackageName = show
+        _state.update { it.copy(showPackageName = show) }
     }
 
     fun setVerboseLogging(enabled: Boolean) {

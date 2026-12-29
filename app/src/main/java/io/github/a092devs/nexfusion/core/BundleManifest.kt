@@ -181,6 +181,12 @@ class BundleManifest(
         private val slugRegex = Regex("[^a-z0-9]+")
         private val resourceCache = ConcurrentHashMap<String, BundleResources>()
 
+        fun getCachedResources(apk: File): BundleResources? {
+            if (!apk.exists() || apk.length() == 0L) return null
+            val cacheKey = "${apk.absolutePath}:${apk.lastModified()}:${apk.length()}"
+            return resourceCache[cacheKey]
+        }
+
         fun loadResources(context: Context, apk: File): BundleResources? = runCatching {
             if (!apk.exists() || apk.length() == 0L) return null
             val cacheKey = "${apk.absolutePath}:${apk.lastModified()}:${apk.length()}"

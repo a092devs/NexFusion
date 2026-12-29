@@ -60,10 +60,17 @@ data class AppItemState(
 
 object AppDiscovery {
 
+    private val packageCache = java.util.concurrent.ConcurrentHashMap<String, PackageLiveInfo>()
+
+    fun getCachedPackage(packageName: String): PackageLiveInfo? = packageCache[packageName]
+
     /**
-     * Inspects the device PackageManager to retrieve live package details.
+     * Inspects the device PackageManager to retrieve live package details and caches the result.
      */
-    fun queryPackage(context: Context, packageName: String): PackageLiveInfo {
+    fun queryPackage(context: Context, packageName: String): PackageLiveInfo =
+        queryPackageUncached(context, packageName).also { packageCache[packageName] = it }
+
+    private fun queryPackageUncached(context: Context, packageName: String): PackageLiveInfo {
         val pm = context.packageManager
 
         val info = runCatching {
@@ -189,6 +196,8 @@ object AppDiscovery {
     }
 
     private val iconCache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+
+    fun getCachedIcon(packageName: String): ImageBitmap? = iconCache[packageName]
 
     /**
      * Loads the application icon as an ImageBitmap, or null if uninstalled/unavailable.

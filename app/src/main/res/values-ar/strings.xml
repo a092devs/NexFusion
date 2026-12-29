@@ -156,9 +156,10 @@
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="theme_amoled">أسود AMOLED</string>
-    <string name="theme_style_title">نظام التصميم</string>
-    <string name="theme_style_material3">Material 3</string>
-    <string name="theme_style_miuix">Miuix</string>
+    <string name="theme_style_title">نمط الواجهة</string>
+    <string name="theme_style_material3">Material You</string>
+    <string name="theme_style_miuix">MIUIX</string>
+    <string name="theme_style_liquid_glass">Liquid Glass</string>
     <string name="color_scheme_title">مخطط الألوان</string>
     <string name="color_scheme_default">الافتراضي</string>
     <string name="color_scheme_sunset">غروب</string>
