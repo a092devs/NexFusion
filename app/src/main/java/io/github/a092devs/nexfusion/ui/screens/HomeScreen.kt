@@ -1,5 +1,12 @@
 package io.github.a092devs.nexfusion.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -14,30 +21,37 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.ViewHeadline
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -55,15 +70,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import io.github.a092devs.nexfusion.core.BuildConfig
 import io.github.a092devs.nexfusion.core.discovery.AppItemState
 import io.github.a092devs.nexfusion.core.R
 import io.github.a092devs.nexfusion.core.compatibility.VersionComparator
-import io.github.a092devs.nexfusion.ui.MainActivity
 import io.github.a092devs.nexfusion.ui.ManagerState
 import io.github.a092devs.nexfusion.ui.ManagerViewModel
-import io.github.a092devs.nexfusion.ui.navigateTopLevel
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardBorder
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardShape
@@ -86,9 +98,9 @@ private enum class AppFilter {
 @Composable
 fun HomeScreen(
     viewModel: ManagerViewModel,
-    navController: NavHostController,
     outerPadding: PaddingValues,
-    onOpenPatches: () -> Unit = { navController.navigateTopLevel(MainActivity.DESTINATION_PATCHES) },
+    onOpenPatches: () -> Unit,
+    onOpenApp: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     HomeContent(
@@ -100,11 +112,12 @@ fun HomeScreen(
         onRequestScope = { viewModel.requestMissingScope() },
         onSetAppIgnored = viewModel::setAppIgnored,
         onOpenPatches = onOpenPatches,
-        onOpenApp = { navController.navigate("${MainActivity.DESTINATION_APP}/$it") },
+        onOpenApp = onOpenApp,
         onLaunchApp = viewModel::launchApp,
         onForceStopApp = viewModel::forceStopApp,
         onDownloadUpdate = viewModel::downloadAndInstallUpdate,
         onToggleHideUninstalled = { viewModel.setHideUninstalledApps(!state.hideUninstalledApps) },
+        onSetAppListMode = viewModel::setAppListMode,
         onDismissStaleScope = viewModel::dismissStaleScopeDialog,
     )
 }
@@ -125,14 +138,19 @@ fun HomeContent(
     onForceStopApp: (String) -> Unit = {},
     onDownloadUpdate: (AppRelease) -> Unit = {},
     onToggleHideUninstalled: () -> Unit = {},
+    onSetAppListMode: (String) -> Unit = {},
     onDismissStaleScope: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var changelog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showExcludeDialog by remember { mutableStateOf(false) }
+    var scopeExpanded by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf(AppFilter.ALL) }
     val isMiuix = isMiuixStyle
+    val adaptive = io.github.a092devs.nexfusion.ui.layout.LocalAdaptiveLayout.current
+    val isCompactList = state.appListMode == io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_COMPACT
+    val gridCols = if (state.appListMode == io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_GRID) 2 else adaptive.homeGridColumns
 
     val listContent: @Composable (PaddingValues) -> Unit = { padding ->
         ThemedPullToRefreshBox(
@@ -148,35 +166,92 @@ fun HomeContent(
                 ),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                // Module Status Card - Placed at the top immediately below top bar
+                // Compact Module Status Hero (includes inline app/bundle counts without taking extra rows)
                 item {
+                    val installedCount = state.appCatalog.count { it.isInstalled && !it.isExcluded }
+                    val bundleCount = state.bundles.size
                     StatusCard(
                         active = state.isActive,
                         title = stringResource(if (state.isActive) R.string.module_active_title else R.string.module_inactive_title),
-                        text = if (state.isActive) stringResource(R.string.module_active_summary, BuildConfig.VERSION_NAME) else stringResource(R.string.module_inactive_summary),
+                        text = if (state.isActive) {
+                            stringResource(R.string.module_active_summary, BuildConfig.VERSION_NAME)
+                        } else {
+                            stringResource(R.string.module_inactive_summary)
+                        },
+                        statsSummary = "$installedCount ${stringResource(R.string.apps_title)} · $bundleCount ${stringResource(R.string.tab_bundles)}",
                     )
                 }
 
-                // Scope Missing Warning
+                // Compact collapsible Scope Missing Warning
                 if (state.missingScope.isNotEmpty()) {
                     item {
-                        ActionCard(
-                            icon = Icons.Rounded.Warning,
-                            title = stringResource(R.string.scope_missing_title),
-                            text = stringResource(
-                                R.string.scope_missing_text,
-                                state.missingScope.mapNotNull { state.apps[it] }.joinToString()
-                            ),
-                            primary = stringResource(R.string.action_request) to onRequestScope,
-                            secondary = (if (state.missingScope.size == 1) stringResource(R.string.action_dont_patch) else stringResource(R.string.action_exclude_ellipsis)) to {
-                                if (state.missingScope.size == 1) {
-                                    onSetAppIgnored(state.missingScope.first(), true)
-                                } else {
-                                    showExcludeDialog = true
+                        val missingNames = state.missingScope.mapNotNull { state.apps[it] }.joinToString()
+                        ThemedCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            onClick = { scopeExpanded = !scopeExpanded },
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Warning,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = "${stringResource(R.string.scope_missing_title)} (${state.missingScope.size})",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    ThemedCompactFilledButton(
+                                        label = stringResource(R.string.action_request),
+                                        onClick = onRequestScope,
+                                    )
+                                    Icon(
+                                        imageVector = if (scopeExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
                                 }
-                            },
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        )
+                                androidx.compose.animation.AnimatedVisibility(visible = scopeExpanded) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.scope_missing_text, missingNames),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                                            ThemedOutlinedButton(
+                                                label = if (state.missingScope.size == 1) stringResource(R.string.action_dont_patch) else stringResource(R.string.action_exclude_ellipsis),
+                                                onClick = {
+                                                    if (state.missingScope.size == 1) {
+                                                        onSetAppIgnored(state.missingScope.first(), true)
+                                                    } else {
+                                                        showExcludeDialog = true
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -246,24 +321,9 @@ fun HomeContent(
                                 }
 
                                 if (isDownloading) {
-                                    Spacer(Modifier.height(8.dp))
-                                    val dlProgress = (downloadState as? UpdateDownloadState.Downloading)?.progress ?: -1f
-                                    if (dlProgress >= 0f) {
-                                        LinearProgressIndicator(
-                                            progress = { dlProgress },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(RoundedCornerShape(2.dp)),
-                                        )
-                                    } else {
-                                        LinearProgressIndicator(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(RoundedCornerShape(2.dp)),
-                                        )
-                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    val dlProgress = (downloadState as? UpdateDownloadState.Downloading)?.progress
+                                    ThemedDownloadProgress(progress = dlProgress)
                                 }
 
                                 Spacer(Modifier.height(12.dp))
@@ -373,23 +433,8 @@ fun HomeContent(
                                 }
 
                                 if ((activeProgress != null && !activeProgress.isInstalling) || (state.busySources.isNotEmpty() && activeProgress == null)) {
-                                    Spacer(Modifier.height(8.dp))
-                                    if (activeProgress != null && activeProgress.progress >= 0f) {
-                                        LinearProgressIndicator(
-                                            progress = { activeProgress.progress },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(RoundedCornerShape(2.dp)),
-                                        )
-                                    } else {
-                                        LinearProgressIndicator(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(RoundedCornerShape(2.dp)),
-                                        )
-                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    ThemedDownloadProgress(progress = activeProgress?.progress)
                                 }
 
                                 Spacer(Modifier.height(12.dp))
@@ -481,16 +526,43 @@ fun HomeContent(
                         }
                     }
                 } else {
-                    // Live Search Bar
+                    // Live Search Bar + one-tap layout cycle button
                     item {
-                        ThemedSearchField(
-                            value = state.searchQuery,
-                            onValueChange = onSearchQueryChange,
-                            placeholder = stringResource(R.string.search_apps_hint),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 6.dp),
-                        )
+                        ) {
+                            ThemedSearchField(
+                                value = state.searchQuery,
+                                onValueChange = onSearchQueryChange,
+                                placeholder = stringResource(R.string.search_apps_hint),
+                                modifier = Modifier.weight(1f),
+                            )
+                            val layoutIcon = when (state.appListMode) {
+                                io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_COMPACT -> Icons.Rounded.ViewHeadline
+                                io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_GRID -> Icons.Rounded.GridView
+                                else -> Icons.Rounded.ViewAgenda
+                            }
+                            ThemedIconButton(
+                                onClick = {
+                                    val next = when (state.appListMode) {
+                                        io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_STANDARD -> io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_COMPACT
+                                        io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_COMPACT -> io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_GRID
+                                        else -> io.github.a092devs.nexfusion.updates.AppPreferenceNames.APP_LIST_STANDARD
+                                    }
+                                    onSetAppListMode(next)
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = layoutIcon,
+                                    contentDescription = "Switch app list layout",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
 
                 val q = state.searchQuery.trim().lowercase()
@@ -609,12 +681,39 @@ fun HomeContent(
                         item {
                             SectionTitle(stringResource(R.string.excluded_apps_count, excludedApps.size))
                         }
-                        items(excludedApps, key = { it.packageName }) { app ->
-                            AppCard(
-                                app = app,
-                                matchedPatches = matchedPatchesFor(app.packageName),
-                                onClick = { onOpenApp(app.packageName) },
-                            )
+                        if (gridCols > 1) {
+                            items(excludedApps.chunked(gridCols), key = { row -> row.joinToString("|") { it.packageName } }) { rowApps ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    rowApps.forEach { app ->
+                                        AppCard(
+                                            app = app,
+                                            matchedPatches = matchedPatchesFor(app.packageName),
+                                            showPackageName = state.showPackageName,
+                                            compact = isCompactList || gridCols > 1,
+                                            onClick = { onOpenApp(app.packageName) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(gridCols - rowApps.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(excludedApps, key = { it.packageName }) { app ->
+                                AppCard(
+                                    app = app,
+                                    matchedPatches = matchedPatchesFor(app.packageName),
+                                    showPackageName = state.showPackageName,
+                                    compact = isCompactList,
+                                    onClick = { onOpenApp(app.packageName) },
+                                )
+                            }
                         }
                     }
                 } else {
@@ -622,14 +721,43 @@ fun HomeContent(
                         item {
                             SectionTitle(stringResource(R.string.category_installed_apps))
                         }
-                        items(filteredApps, key = { it.packageName }) { app ->
-                            AppCard(
-                                app = app,
-                                matchedPatches = matchedPatchesFor(app.packageName),
-                                onClick = { onOpenApp(app.packageName) },
-                                onLaunch = { onLaunchApp(app.packageName) },
-                                onForceStop = { onForceStopApp(app.packageName) },
-                            )
+                        if (gridCols > 1) {
+                            items(filteredApps.chunked(gridCols), key = { row -> row.joinToString("|") { it.packageName } }) { rowApps ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    rowApps.forEach { app ->
+                                        AppCard(
+                                            app = app,
+                                            matchedPatches = matchedPatchesFor(app.packageName),
+                                            showPackageName = state.showPackageName,
+                                            compact = isCompactList || gridCols > 1,
+                                            onClick = { onOpenApp(app.packageName) },
+                                            onLaunch = { onLaunchApp(app.packageName) },
+                                            onForceStop = { onForceStopApp(app.packageName) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(gridCols - rowApps.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(filteredApps, key = { it.packageName }) { app ->
+                                AppCard(
+                                    app = app,
+                                    matchedPatches = matchedPatchesFor(app.packageName),
+                                    showPackageName = state.showPackageName,
+                                    compact = isCompactList,
+                                    onClick = { onOpenApp(app.packageName) },
+                                    onLaunch = { onLaunchApp(app.packageName) },
+                                    onForceStop = { onForceStopApp(app.packageName) },
+                                )
+                            }
                         }
                     }
 
@@ -637,12 +765,39 @@ fun HomeContent(
                         item {
                             SectionTitle(stringResource(R.string.excluded_apps_count, excludedApps.size))
                         }
-                        items(excludedApps, key = { "excluded_" + it.packageName }) { app ->
-                            AppCard(
-                                app = app,
-                                matchedPatches = matchedPatchesFor(app.packageName),
-                                onClick = { onOpenApp(app.packageName) },
-                            )
+                        if (gridCols > 1) {
+                            items(excludedApps.chunked(gridCols), key = { row -> "excluded_" + row.joinToString("|") { it.packageName } }) { rowApps ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    rowApps.forEach { app ->
+                                        AppCard(
+                                            app = app,
+                                            matchedPatches = matchedPatchesFor(app.packageName),
+                                            showPackageName = state.showPackageName,
+                                            compact = isCompactList || gridCols > 1,
+                                            onClick = { onOpenApp(app.packageName) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(gridCols - rowApps.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(excludedApps, key = { "excluded_" + it.packageName }) { app ->
+                                AppCard(
+                                    app = app,
+                                    matchedPatches = matchedPatchesFor(app.packageName),
+                                    showPackageName = state.showPackageName,
+                                    compact = isCompactList,
+                                    onClick = { onOpenApp(app.packageName) },
+                                )
+                            }
                         }
                     }
 
@@ -650,12 +805,39 @@ fun HomeContent(
                         item {
                             SectionTitle(stringResource(R.string.category_supported_apps))
                         }
-                        items(supportedApps, key = { it.packageName }) { app ->
-                            AppCard(
-                                app = app,
-                                matchedPatches = matchedPatchesFor(app.packageName),
-                                onClick = { onOpenApp(app.packageName) },
-                            )
+                        if (gridCols > 1) {
+                            items(supportedApps.chunked(gridCols), key = { row -> "supported_" + row.joinToString("|") { it.packageName } }) { rowApps ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    rowApps.forEach { app ->
+                                        AppCard(
+                                            app = app,
+                                            matchedPatches = matchedPatchesFor(app.packageName),
+                                            showPackageName = state.showPackageName,
+                                            compact = isCompactList || gridCols > 1,
+                                            onClick = { onOpenApp(app.packageName) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(gridCols - rowApps.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(supportedApps, key = { it.packageName }) { app ->
+                                AppCard(
+                                    app = app,
+                                    matchedPatches = matchedPatchesFor(app.packageName),
+                                    showPackageName = state.showPackageName,
+                                    compact = isCompactList,
+                                    onClick = { onOpenApp(app.packageName) },
+                                )
+                            }
                         }
                     }
                 }
@@ -664,28 +846,58 @@ fun HomeContent(
     }
     }
 
+    val toggleVisibilityAction: @Composable () -> Unit = {
+        ThemedIconButton(onClick = onToggleHideUninstalled) {
+            AnimatedContent(
+                targetState = state.hideUninstalledApps,
+                transitionSpec = {
+                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.78f, animationSpec = tween(180))) togetherWith
+                        (fadeOut(tween(140)) + scaleOut(targetScale = 0.78f, animationSpec = tween(140)))
+                },
+                label = "visibility_toggle_anim",
+            ) { hidden ->
+                Icon(
+                    imageVector = if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    contentDescription = if (hidden) {
+                        stringResource(R.string.action_show_all_apps)
+                    } else {
+                        stringResource(R.string.action_hide_uninstalled)
+                    },
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+
     if (isMiuix) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(if (io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background),
         ) {
-            MiuixAlignedTopAppBar(
-                title = stringResource(R.string.app_name),
-                color = MaterialTheme.colorScheme.background,
-                actions = {
-                    ThemedIconButton(onClick = onToggleHideUninstalled) {
-                        Icon(
-                            imageVector = if (state.hideUninstalledApps) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            contentDescription = if (state.hideUninstalledApps) {
-                                stringResource(R.string.action_show_all_apps)
-                            } else {
-                                stringResource(R.string.action_hide_uninstalled)
-                            },
-                        )
-                    }
-                },
-            )
+            if (io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle) {
+                val isDark = when (state.currentTheme) {
+                    io.github.a092devs.nexfusion.updates.AppSettings.THEME_LIGHT -> false
+                    io.github.a092devs.nexfusion.updates.AppSettings.THEME_DARK,
+                    io.github.a092devs.nexfusion.updates.AppSettings.THEME_AMOLED,
+                    -> true
+                    else -> isSystemInDarkTheme()
+                }
+                io.github.a092devs.nexfusion.ui.liquid.LiquidGlassTopBar(
+                    title = stringResource(R.string.app_name),
+                    isDark = isDark,
+                    statusLabel = stringResource(if (state.isActive) R.string.status_active else R.string.status_inactive),
+                    statusActive = state.isActive,
+                    actions = { toggleVisibilityAction() },
+                )
+            } else {
+                MiuixAlignedTopAppBar(
+                    title = stringResource(R.string.app_name),
+                    subtitle = "${state.framework} · ${stringResource(if (state.isActive) R.string.status_active else R.string.status_inactive)}",
+                    color = MaterialTheme.colorScheme.background,
+                    actions = { toggleVisibilityAction() },
+                )
+            }
             listContent(PaddingValues(0.dp))
         }
     } else {
@@ -694,23 +906,17 @@ fun HomeContent(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
+                    title = {
+                        Text(
+                            stringResource(R.string.app_name),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.background,
                     ),
-                    actions = {
-                        ThemedIconButton(onClick = onToggleHideUninstalled) {
-                            Icon(
-                                imageVector = if (state.hideUninstalledApps) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = if (state.hideUninstalledApps) {
-                                    stringResource(R.string.action_show_all_apps)
-                                } else {
-                                    stringResource(R.string.action_hide_uninstalled)
-                                },
-                            )
-                        }
-                    },
+                    actions = { toggleVisibilityAction() },
                     scrollBehavior = scrollBehavior,
                 )
             },
@@ -766,26 +972,33 @@ fun HomeContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                state.missingScope.forEach { pkg ->
-                    val appName = state.apps[pkg] ?: pkg
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = appName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ThemedOutlinedButton(
-                            label = stringResource(R.string.action_dont_patch),
-                            onClick = {
-                                onSetAppIgnored(pkg, true)
-                                if (state.missingScope.size <= 1) showExcludeDialog = false
-                            },
-                        )
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 280.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.missingScope.forEach { pkg ->
+                        val appName = state.apps[pkg] ?: pkg
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = appName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            )
+                            ThemedOutlinedButton(
+                                label = stringResource(R.string.action_dont_patch),
+                                onClick = {
+                                    onSetAppIgnored(pkg, true)
+                                    if (state.missingScope.size <= 1) showExcludeDialog = false
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -803,9 +1016,22 @@ private data class StatusPalette(
 )
 
 @Composable
-private fun StatusCard(active: Boolean, title: String, text: String) {
-    val isDark = isSystemInDarkTheme()
-    val shape = DesignTokens.shapeXLarge
+private fun StatusCard(
+    active: Boolean,
+    title: String,
+    text: String,
+    statsSummary: String? = null,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isLiquidGlass = io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle
+    val isMiuix = isMiuixStyle
+    val adaptive = io.github.a092devs.nexfusion.ui.layout.LocalAdaptiveLayout.current
+    val gridCols = adaptive.homeGridColumns
+    val shape = when {
+        isLiquidGlass -> RoundedCornerShape(22.dp)
+        isMiuix -> RoundedCornerShape(20.dp)
+        else -> RoundedCornerShape(24.dp)
+    }
 
     val palette = if (active) {
         if (isDark) {
@@ -849,19 +1075,35 @@ private fun StatusCard(active: Boolean, title: String, text: String) {
         }
     }
 
+    val effectiveBg = if (isLiquidGlass) {
+        palette.bg.copy(alpha = if (isDark) 0.56f else 0.72f)
+    } else {
+        palette.bg
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = DesignTokens.contentPaddingHorizontal, vertical = DesignTokens.spaceSm)
+            .padding(horizontal = DesignTokens.contentPaddingHorizontal, vertical = 4.dp)
             .clip(shape)
-            .background(palette.bg)
-            .border(DesignTokens.borderWidthThin, palette.border, shape)
-            .padding(DesignTokens.cardPaddingMd),
+            .background(effectiveBg)
+            .then(
+                when {
+                    isLiquidGlass -> Modifier.border(
+                        width = 0.85.dp,
+                        brush = io.github.a092devs.nexfusion.ui.liquid.liquidGlassBorderBrush(isDark),
+                        shape = shape,
+                    )
+                    isMiuix -> Modifier
+                    else -> Modifier.border(DesignTokens.borderWidthThin, palette.border, shape)
+                },
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(palette.badge),
                 contentAlignment = Alignment.Center,
@@ -870,37 +1112,53 @@ private fun StatusCard(active: Boolean, title: String, text: String) {
                     imageVector = if (active) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
                     contentDescription = null,
                     tint = palette.icon,
-                    modifier = Modifier.size(DesignTokens.iconSizeLg),
+                    modifier = Modifier.size(21.dp),
                 )
             }
-            Spacer(Modifier.width(DesignTokens.spaceMd))
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.spaceSm),
-                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.title,
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(palette.icon.copy(alpha = 0.2f))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                        modifier = Modifier.weight(1f, fill = false),
                     ) {
                         Text(
-                            text = if (active) stringResource(R.string.status_active) else stringResource(R.string.status_inactive),
-                            fontSize = DesignTokens.fontSizeLabelMedium,
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = palette.icon,
+                            color = palette.title,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(palette.icon.copy(alpha = 0.2f))
+                                .padding(horizontal = 7.dp, vertical = 1.dp),
+                        ) {
+                            Text(
+                                text = if (active) stringResource(R.string.status_active) else stringResource(R.string.status_inactive),
+                                fontSize = DesignTokens.fontSizeLabelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.icon,
+                            )
+                        }
+                    }
+                    if (!statsSummary.isNullOrBlank()) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = statsSummary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.desc,
                         )
                     }
                 }
                 if (text.isNotEmpty()) {
-                    Spacer(Modifier.height(DesignTokens.spaceXs))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = text,
                         style = MaterialTheme.typography.bodySmall,
@@ -923,10 +1181,12 @@ fun ActionCard(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     val isMiuix = isMiuixStyle
+    val adaptive = io.github.a092devs.nexfusion.ui.layout.LocalAdaptiveLayout.current
+    val gridCols = adaptive.homeGridColumns
     val actualContainer = if (isMiuix) containerColor.copy(alpha = DesignTokens.floatingBarTranslucentOpacity) else containerColor
 
     if (isMiuix) {
-        MiuixCard(
+        ThemedCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = DesignTokens.contentPaddingHorizontal, vertical = DesignTokens.spaceSm),

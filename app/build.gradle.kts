@@ -141,6 +141,7 @@ dependencies {
     implementation(libs.miuix.blur)
     implementation(libs.miuix.icons)
     implementation(libs.miuix.preference)
+    implementation(libs.blur.compose)
     // Palette generation from seed colours, shared with the Miuix theme engine.
     implementation(libs.material.kolor.utilities)
 }

@@ -12,24 +12,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,22 +34,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -77,16 +71,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -97,17 +97,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.a092devs.nexfusion.ui.designsystem.LocalDesignSystem
+import io.github.a092devs.nexfusion.ui.layout.LocalAdaptiveLayout
 import io.github.a092devs.nexfusion.ui.liquid.FluidFloatingBottomBar
 import io.github.a092devs.nexfusion.ui.liquid.FluidTabItem
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import androidx.navigationevent.NavigationEvent
+import io.github.a092devs.nexfusion.ui.liquid.liquidGlassChrome
+import io.github.a092devs.nexfusion.ui.navigation.AdaptiveDetailHost
+import io.github.a092devs.nexfusion.ui.navigation.AdaptiveSideNavRail
+import io.github.a092devs.nexfusion.ui.navigation.SideRailItem
 import io.github.a092devs.nexfusion.core.PrefKeys
 import io.github.a092devs.nexfusion.core.R
 import io.github.a092devs.nexfusion.ui.screens.AppPatchesScreen
@@ -115,7 +112,10 @@ import io.github.a092devs.nexfusion.ui.screens.HomeScreen
 import io.github.a092devs.nexfusion.ui.screens.PatchesScreen
 import io.github.a092devs.nexfusion.ui.screens.SettingsScreen
 import io.github.a092devs.nexfusion.ui.screens.ThemedDialog
+import io.github.a092devs.nexfusion.ui.screens.UiStyleOnboardingScreen
+import io.github.a092devs.nexfusion.ui.theme.LocalLiquidGlassBackdrop
 import io.github.a092devs.nexfusion.ui.theme.NexFusionTheme
+import io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.updates.AppSettings
 import top.yukonga.miuix.kmp.basic.NavigationBar as MiuixNavigationBar
@@ -168,23 +168,32 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: ManagerViewModel = viewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val navController = rememberNavController()
             NexFusionTheme(
                 themeModeRaw = state.currentTheme,
                 themeStyle = state.currentThemeStyle,
                 colorSchemeRaw = state.currentColorScheme,
             ) {
-                ManagerApp(
-                    navController = navController,
-                    viewModel = viewModel,
-                    requestedDestination = requestedDestination,
-                    requestedMessage = requestedMessage,
-                    requestedImportUri = requestedImportUri,
-                    floatingNavigation = state.floatingNavigation,
-                    onDestinationHandled = { requestedDestination = null },
-                    onMessageHandled = { requestedMessage = null },
-                    onImportUriHandled = { requestedImportUri = null },
-                )
+                if (state.showUiOnboarding) {
+                    UiStyleOnboardingScreen(
+                        selectedStyle = state.currentThemeStyle,
+                        selectedLayout = state.appListMode,
+                        themeMode = state.currentTheme,
+                        onSelectStyle = viewModel::setThemeStyle,
+                        onSelectLayout = viewModel::setAppListMode,
+                        onContinue = { viewModel.completeUiOnboarding(state.currentThemeStyle) },
+                    )
+                } else {
+                    ManagerApp(
+                        viewModel = viewModel,
+                        requestedDestination = requestedDestination,
+                        requestedMessage = requestedMessage,
+                        requestedImportUri = requestedImportUri,
+                        floatingNavigation = state.floatingNavigation,
+                        onDestinationHandled = { requestedDestination = null },
+                        onMessageHandled = { requestedMessage = null },
+                        onImportUriHandled = { requestedImportUri = null },
+                    )
+                }
             }
         }
     }
@@ -237,20 +246,6 @@ private val topLevel = listOf(
 private val FloatingItemWidth = 92.dp
 private val FloatingItemHeight = 64.dp
 
-fun NavHostController.navigateTopLevel(route: String) = navigate(route) {
-    popUpTo(MainActivity.DESTINATION_HOME) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
-}
-
-private fun isDetailRoute(route: String?): Boolean =
-    route?.startsWith(MainActivity.DESTINATION_APP) == true
-
-/**
- * Resolves the horizontal index of top-level destinations so screen transitions move in sync
- * with the navigation bar: clicking a tab to the right slides content right-to-left,
- * while clicking a tab to the left slides content left-to-right.
- */
 private fun destinationIndex(route: String?): Int {
     val clean = route?.substringBefore('/')
     return when (clean) {
@@ -262,145 +257,8 @@ private fun destinationIndex(route: String?): Int {
     }
 }
 
-/**
- * Fluid horizontal slide transitions matching native Android and modern app navigation:
- * - Entering App detail: screen slides in from right to left (100% to 0%), with underlying screen shifting slightly left (-25%).
- * - Popping App detail (swipe back / back button): detail screen slides out from left to right (0% to 100%), with underlying screen returning from -25% to 0%.
- * - Peer tabs (Home <-> Patches <-> Settings): slide horizontally in sync with navigation bar direction.
- */
-private val navEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    val initialRoute = initialState.destination.route
-    val targetRoute = targetState.destination.route
-
-    when {
-        // Pushing a detail screen (Home -> App detail): slides in smoothly from right
-        isDetailRoute(targetRoute) -> {
-            slideInHorizontally(
-                initialOffsetX = { fullWidth -> fullWidth },
-                animationSpec = tween(300, easing = FastOutSlowInEasing),
-            )
-        }
-        // Between peer top-level tabs:
-        else -> {
-            val initialIdx = destinationIndex(initialRoute)
-            val targetIdx = destinationIndex(targetRoute)
-            val direction = when {
-                targetIdx > initialIdx -> 1
-                targetIdx < initialIdx -> -1
-                else -> 0
-            }
-            if (direction == 0) {
-                fadeIn(animationSpec = tween(200))
-            } else {
-                slideInHorizontally(
-                    initialOffsetX = { (it * 0.20f * direction).toInt() },
-                    animationSpec = tween(260, easing = FastOutSlowInEasing),
-                ) + fadeIn(animationSpec = tween(200, easing = LinearOutSlowInEasing))
-            }
-        }
-    }
-}
-
-private val navExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    val initialRoute = initialState.destination.route
-    val targetRoute = targetState.destination.route
-
-    when {
-        // Pushing a detail screen (Home -> App detail): underlying top-level screen shifts slightly left (parallax)
-        isDetailRoute(targetRoute) -> {
-            slideOutHorizontally(
-                targetOffsetX = { fullWidth -> -fullWidth / 3 },
-                animationSpec = tween(300, easing = FastOutSlowInEasing),
-            ) + fadeOut(
-                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                targetAlpha = 0.85f,
-            )
-        }
-        // Between peer top-level tabs:
-        else -> {
-            val initialIdx = destinationIndex(initialRoute)
-            val targetIdx = destinationIndex(targetRoute)
-            val direction = when {
-                targetIdx > initialIdx -> -1
-                targetIdx < initialIdx -> 1
-                else -> 0
-            }
-            if (direction == 0) {
-                fadeOut(animationSpec = tween(180))
-            } else {
-                slideOutHorizontally(
-                    targetOffsetX = { (it * 0.20f * direction).toInt() },
-                    animationSpec = tween(260, easing = FastOutSlowInEasing),
-                ) + fadeOut(animationSpec = tween(180, easing = FastOutLinearInEasing))
-            }
-        }
-    }
-}
-
-private val navPopEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    val initialRoute = initialState.destination.route
-    val targetRoute = targetState.destination.route
-
-    when {
-        isDetailRoute(initialRoute) -> slideInHorizontally(
-            initialOffsetX = { -it / 3 },
-            animationSpec = tween(240, easing = FastOutSlowInEasing),
-        )
-        // Between peer top-level tabs:
-        else -> {
-            val initialIdx = destinationIndex(initialRoute)
-            val targetIdx = destinationIndex(targetRoute)
-            val direction = when {
-                targetIdx > initialIdx -> 1
-                targetIdx < initialIdx -> -1
-                else -> 0
-            }
-            if (direction == 0) {
-                fadeIn(animationSpec = tween(200))
-            } else {
-                slideInHorizontally(
-                    initialOffsetX = { (it * 0.20f * direction).toInt() },
-                    animationSpec = tween(260, easing = FastOutSlowInEasing),
-                ) + fadeIn(animationSpec = tween(200, easing = LinearOutSlowInEasing))
-            }
-        }
-    }
-}
-
-private val navPopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    val initialRoute = initialState.destination.route
-    val targetRoute = targetState.destination.route
-
-    when {
-        // Toolbar, three-button navigation, or other non-predictive back.
-        isDetailRoute(initialRoute) -> slideOutHorizontally(
-            targetOffsetX = { it },
-            animationSpec = tween(240, easing = FastOutSlowInEasing),
-        )
-        // Between peer top-level tabs:
-        else -> {
-            val initialIdx = destinationIndex(initialRoute)
-            val targetIdx = destinationIndex(targetRoute)
-            val direction = when {
-                targetIdx > initialIdx -> -1
-                targetIdx < initialIdx -> 1
-                else -> 0
-            }
-            if (direction == 0) {
-                fadeOut(animationSpec = tween(180))
-            } else {
-                slideOutHorizontally(
-                    targetOffsetX = { (it * 0.20f * direction).toInt() },
-                    animationSpec = tween(260, easing = FastOutSlowInEasing),
-                ) + fadeOut(animationSpec = tween(180, easing = FastOutLinearInEasing))
-            }
-        }
-    }
-}
-
 @Composable
 private fun ManagerApp(
-    navController: NavHostController,
     viewModel: ManagerViewModel,
     requestedDestination: String?,
     requestedMessage: String?,
@@ -410,27 +268,42 @@ private fun ManagerApp(
     onMessageHandled: () -> Unit,
     onImportUriHandled: () -> Unit,
 ) {
-    val backStack by navController.currentBackStackEntryAsState()
-    val route = backStack?.destination?.route
-    val isTopLevel = route == MainActivity.DESTINATION_HOME
-    val isMiuix = isMiuixStyle
+    var activeDetailPackage by rememberSaveable { mutableStateOf<String?>(null) }
+    var renderedDetailPackage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val designSystem = LocalDesignSystem.current
+    val adaptive = LocalAdaptiveLayout.current
+    val isLiquidGlass = designSystem.isLiquidGlass
+    val isMiuix = designSystem.usesMiuix
+    val effectiveFloatingNav = floatingNavigation || designSystem.prefersFloatingNav
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
     val coroutineScope = rememberCoroutineScope()
     val navAnimSpec = remember {
         spring(
-            dampingRatio = 0.95f,
-            stiffness = 750f,
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = 780f,
             visibilityThreshold = 0.001f,
         )
+    }
+    val openAppDetail: (String) -> Unit = { pkg ->
+        renderedDetailPackage = pkg
+        activeDetailPackage = pkg
+    }
+    val closeAppDetail: () -> Unit = {
+        activeDetailPackage = null
+    }
+    val finishDetailClose: () -> Unit = {
+        activeDetailPackage = null
+        renderedDetailPackage = null
     }
 
     LaunchedEffect(requestedDestination) {
         if (requestedDestination != null) {
             val targetIdx = destinationIndex(requestedDestination)
             if (targetIdx in 0..2) {
-                if (route != MainActivity.DESTINATION_HOME) {
-                    navController.popBackStack(MainActivity.DESTINATION_HOME, inclusive = false)
+                if (activeDetailPackage != null) {
+                    closeAppDetail()
                 }
                 coroutineScope.launch { pagerState.animateScrollToPage(targetIdx, animationSpec = navAnimSpec) }
             }
@@ -471,18 +344,20 @@ private fun ManagerApp(
     }
     NotificationPermission()
 
-    BackHandler(enabled = isTopLevel && (pagerState.targetPage != 0 || pagerState.currentPage != 0)) {
+    BackHandler(enabled = activeDetailPackage == null && (pagerState.targetPage != 0 || pagerState.currentPage != 0)) {
         coroutineScope.launch { pagerState.animateScrollToPage(0, animationSpec = navAnimSpec) }
     }
 
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentBottomPadding = when {
-        isMiuix && floatingNavigation -> 100.dp
+        adaptive.useSideRail -> 16.dp + navBarBottomInset
+        isMiuix && effectiveFloatingNav -> 100.dp + navBarBottomInset
         isMiuix -> 84.dp + navBarBottomInset
         else -> 80.dp + navBarBottomInset
     }
 
     val systemDark = isSystemInDarkTheme()
+    val isAmoled = state.currentTheme == AppSettings.THEME_AMOLED
     val isDark = when (state.currentTheme) {
         AppSettings.THEME_LIGHT -> false
         AppSettings.THEME_DARK, AppSettings.THEME_AMOLED -> true
@@ -491,192 +366,247 @@ private fun ManagerApp(
 
     val blurSupported = isRuntimeShaderSupported()
     val canvasBg = MaterialTheme.colorScheme.background
-    val isTranslucent = state.floatingBarTranslucent
-    val isWindowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
-    val backdrop = if (isMiuix && floatingNavigation && blurSupported && isTranslucent && isWindowFocused) {
+    val isTranslucent = state.floatingBarTranslucent || isLiquidGlass
+    val contentBackdrop = if (!adaptive.useSideRail && isMiuix && effectiveFloatingNav && blurSupported && isTranslucent) {
         rememberLayerBackdrop {
             drawRect(canvasBg)
             drawContent()
         }
     } else null
 
-
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalLiquidGlassBackdrop provides null,
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(canvasBg)
+            .then(if (!isLiquidGlass) Modifier.background(canvasBg) else Modifier)
     ) {
-        // Content container hosting a single persistent NavHost that never resets across theme or design changes
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .wrapContentWidth(Alignment.CenterHorizontally)
-                    .widthIn(max = 840.dp)
-            ) {
-                NavHost(
-                    navController = navController,
-                    startDestination = MainActivity.DESTINATION_HOME,
-                    enterTransition = navEnterTransition,
-                    exitTransition = navExitTransition,
-                    popEnterTransition = navPopEnterTransition,
-                    popExitTransition = navPopExitTransition,
-                    predictivePopEnterTransition = { edge ->
-                        val direction = if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1
-                        slideInHorizontally(tween(240, easing = LinearEasing)) { -direction * it / 3 }
-                    },
-                    predictivePopExitTransition = { edge ->
-                        val direction = if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1
-                        slideOutHorizontally(tween(240, easing = LinearEasing)) { direction * it }
-                    },
-                ) {
-                    composable(MainActivity.DESTINATION_HOME) {
-                        HorizontalPager(
-                            state = pagerState,
+        val selectedIndex = pagerState.targetPage
+
+        AdaptiveDetailHost(
+            activeDetailKey = activeDetailPackage,
+            renderedDetailKey = renderedDetailPackage,
+            onDetailClosed = finishDetailClose,
+            isDark = isDark,
+            isAmoled = isAmoled,
+            baseContent = {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Capture the full content layer (ambient canvas + scrolling pager pages) into contentBackdrop.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (contentBackdrop != null) Modifier.layerBackdrop(contentBackdrop) else Modifier),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        designSystem.AmbientBackground(
+                            isDark = isDark,
+                            isAmoled = isAmoled,
                             modifier = Modifier.fillMaxSize(),
-                            beyondViewportPageCount = 2,
-                            key = { page -> page },
-                        ) { page ->
-                            when (page) {
-                                0 -> HomeScreen(
-                                    viewModel = viewModel,
-                                    navController = navController,
-                                    outerPadding = PaddingValues(bottom = contentBottomPadding),
-                                    onOpenPatches = { coroutineScope.launch { pagerState.animateScrollToPage(1, animationSpec = navAnimSpec) } },
+                        )
+                        if (adaptive.useSideRail) {
+                            val railItems = remember(state.sourcesWithUpdates.size, state.appUpdate) {
+                                topLevel.map { item ->
+                                    val badge = when (item.route) {
+                                        MainActivity.DESTINATION_PATCHES -> state.sourcesWithUpdates.size
+                                        MainActivity.DESTINATION_SETTINGS -> if (state.appUpdate != null) 1 else 0
+                                        else -> 0
+                                    }
+                                    SideRailItem(
+                                        labelRes = item.label,
+                                        selectedIcon = item.selectedIcon,
+                                        unselectedIcon = item.unselectedIcon,
+                                        badgeCount = badge,
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                // Full-bleed HorizontalPager — zero vertical clip wall next to the floating rail!
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    beyondViewportPageCount = 2,
+                                    key = { page -> page },
+                                ) { page ->
+                                    val pageMaxWidth = when (page) {
+                                        0 -> adaptive.wideContentMaxWidth
+                                        else -> adaptive.readingMaxWidth
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                                            .padding(horizontal = 92.dp),
+                                        contentAlignment = Alignment.TopCenter,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .wrapContentWidth(Alignment.CenterHorizontally)
+                                                .widthIn(max = pageMaxWidth),
+                                        ) {
+                                            when (page) {
+                                                0 -> HomeScreen(
+                                                    viewModel = viewModel,
+                                                    outerPadding = PaddingValues(bottom = contentBottomPadding),
+                                                    onOpenPatches = { coroutineScope.launch { pagerState.animateScrollToPage(1, animationSpec = navAnimSpec) } },
+                                                    onOpenApp = openAppDetail,
+                                                )
+                                                1 -> PatchesScreen(viewModel, PaddingValues(bottom = contentBottomPadding))
+                                                2 -> SettingsScreen(viewModel, PaddingValues(bottom = contentBottomPadding))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                AdaptiveSideNavRail(
+                                    items = railItems,
+                                    selectedIndex = selectedIndex,
+                                    onSelected = { index ->
+                                        coroutineScope.launch { pagerState.animateScrollToPage(index, animationSpec = navAnimSpec) }
+                                    },
+                                    isDark = isDark,
+                                    isFloating = effectiveFloatingNav,
+                                    enableDragSlide = isLiquidGlass || (isMiuix && state.floatingBarTranslucent),
+                                    modifier = Modifier.align(Alignment.CenterStart),
                                 )
-                                1 -> PatchesScreen(viewModel, PaddingValues(bottom = contentBottomPadding))
-                                2 -> SettingsScreen(viewModel, PaddingValues(bottom = contentBottomPadding))
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .wrapContentWidth(Alignment.CenterHorizontally)
+                                    .widthIn(max = adaptive.wideContentMaxWidth),
+                            ) {
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    beyondViewportPageCount = 2,
+                                    key = { page -> page },
+                                ) { page ->
+                                    when (page) {
+                                        0 -> HomeScreen(
+                                            viewModel = viewModel,
+                                            outerPadding = PaddingValues(bottom = contentBottomPadding),
+                                            onOpenPatches = { coroutineScope.launch { pagerState.animateScrollToPage(1, animationSpec = navAnimSpec) } },
+                                            onOpenApp = openAppDetail,
+                                        )
+                                        1 -> PatchesScreen(viewModel, PaddingValues(bottom = contentBottomPadding))
+                                        2 -> SettingsScreen(viewModel, PaddingValues(bottom = contentBottomPadding))
+                                    }
+                                }
                             }
                         }
                     }
-                    composable(MainActivity.DESTINATION_PATCHES) {
-                        LaunchedEffect(Unit) {
-                            navController.popBackStack(MainActivity.DESTINATION_HOME, inclusive = false)
-                            pagerState.animateScrollToPage(1, animationSpec = navAnimSpec)
-                        }
-                    }
-                    composable(MainActivity.DESTINATION_SETTINGS) {
-                        LaunchedEffect(Unit) {
-                            navController.popBackStack(MainActivity.DESTINATION_HOME, inclusive = false)
-                            pagerState.animateScrollToPage(2, animationSpec = navAnimSpec)
-                        }
-                    }
-                    composable(
-                        "${MainActivity.DESTINATION_APP}/{packageName}",
-                        arguments = listOf(navArgument("packageName") { type = NavType.StringType }),
-                    ) { entry ->
-                        AppPatchesScreen(viewModel, entry.arguments!!.getString("packageName")!!, navController)
-                    }
-                }
-            }
-        }
 
-        val selectedIndex = if (isTopLevel) pagerState.targetPage else 0
-
-        if (isMiuix) {
-            if (floatingNavigation) {
-                AnimatedVisibility(
-                    visible = isTopLevel,
-                    enter = slideInVertically(
-                        animationSpec = tween(320, easing = FastOutSlowInEasing),
-                        initialOffsetY = { it },
-                    ) + fadeIn(animationSpec = tween(220)),
-                    exit = slideOutVertically(
-                        animationSpec = tween(220),
-                        targetOffsetY = { it / 2 },
-                    ) + fadeOut(animationSpec = tween(160)),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                        .padding(bottom = 12.dp + navBarBottomInset),
-                ) {
-                    val fluidTabs = remember(state.sourcesWithUpdates.size, state.appUpdate) {
-                        topLevel.map { item ->
-                            val badge = when (item.route) {
-                                MainActivity.DESTINATION_PATCHES -> state.sourcesWithUpdates.size
-                                MainActivity.DESTINATION_SETTINGS -> if (state.appUpdate != null) 1 else 0
-                                else -> 0
+                    if (!adaptive.useSideRail) {
+                        if (isMiuix) {
+                            if (effectiveFloatingNav) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                                        .padding(bottom = 12.dp + navBarBottomInset),
+                                ) {
+                                    val fluidTabs = remember(state.sourcesWithUpdates.size, state.appUpdate) {
+                                        topLevel.map { item ->
+                                            val badge = when (item.route) {
+                                                MainActivity.DESTINATION_PATCHES -> state.sourcesWithUpdates.size
+                                                MainActivity.DESTINATION_SETTINGS -> if (state.appUpdate != null) 1 else 0
+                                                else -> 0
+                                            }
+                                            FluidTabItem(
+                                                route = item.route,
+                                                label = item.label,
+                                                selectedIcon = item.selectedIcon,
+                                                unselectedIcon = item.unselectedIcon,
+                                                badgeCount = badge,
+                                            )
+                                        }
+                                    }
+                                    FluidFloatingBottomBar(
+                                        selectedIndex = selectedIndex,
+                                        onSelected = { index ->
+                                            coroutineScope.launch { pagerState.animateScrollToPage(index, animationSpec = navAnimSpec) }
+                                        },
+                                        tabs = fluidTabs,
+                                        isTranslucent = isTranslucent,
+                                        isDark = isDark,
+                                        backdrop = contentBackdrop,
+                                    )
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .wrapContentWidth(Alignment.CenterHorizontally)
+                                        .widthIn(max = adaptive.wideContentMaxWidth),
+                                ) {
+                                    MiuixNavigationBar {
+                                        topLevel.forEachIndexed { index, item ->
+                                            val selected = selectedIndex == index
+                                            MiuixNavigationBarItem(
+                                                selected = selected,
+                                                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index, animationSpec = navAnimSpec) } },
+                                                icon = if (selected) item.selectedIcon else item.unselectedIcon,
+                                                label = stringResource(item.label),
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            FluidTabItem(
-                                route = item.route,
-                                label = item.label,
-                                selectedIcon = item.selectedIcon,
-                                unselectedIcon = item.unselectedIcon,
-                                badgeCount = badge,
-                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .wrapContentWidth(Alignment.CenterHorizontally)
+                                    .widthIn(max = adaptive.wideContentMaxWidth),
+                            ) {
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                ) {
+                                    topLevel.forEachIndexed { index, item ->
+                                        val selected = selectedIndex == index
+                                        NavigationBarItem(
+                                            selected = selected,
+                                            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index, animationSpec = navAnimSpec) } },
+                                            icon = {
+                                                Icon(
+                                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            label = { Text(stringResource(item.label)) },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                    FluidFloatingBottomBar(
-                        selectedIndex = selectedIndex,
-                        onSelected = { index ->
-                            coroutineScope.launch { pagerState.animateScrollToPage(index, animationSpec = navAnimSpec) }
-                        },
-                        tabs = fluidTabs,
-                        isTranslucent = state.floatingBarTranslucent,
-                        isDark = isDark,
-                        backdrop = backdrop,
-                    )
                 }
-            } else {
-                AnimatedVisibility(
-                    visible = isTopLevel,
-                    enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(280, easing = FastOutSlowInEasing)) + fadeIn(animationSpec = tween(200)),
-                    exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(220, easing = FastOutSlowInEasing)) + fadeOut(animationSpec = tween(150)),
+            },
+            detailContent = { pkg, onClose ->
+                Box(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                         .wrapContentWidth(Alignment.CenterHorizontally)
-                        .widthIn(max = 840.dp),
+                        .widthIn(max = adaptive.readingMaxWidth),
                 ) {
-                    MiuixNavigationBar {
-                        topLevel.forEachIndexed { index, item ->
-                            val selected = selectedIndex == index
-                            MiuixNavigationBarItem(
-                                selected = selected,
-                                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index, animationSpec = navAnimSpec) } },
-                                icon = if (selected) item.selectedIcon else item.unselectedIcon,
-                                label = stringResource(item.label),
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            AnimatedVisibility(
-                visible = isTopLevel,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(280, easing = FastOutSlowInEasing)) + fadeIn(animationSpec = tween(200)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(220, easing = FastOutSlowInEasing)) + fadeOut(animationSpec = tween(150)),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .wrapContentWidth(Alignment.CenterHorizontally)
-                    .widthIn(max = 840.dp),
-            ) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    topLevel.forEachIndexed { index, item ->
-                        val selected = selectedIndex == index
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index, animationSpec = navAnimSpec) } },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(item.label)) },
+                    key(pkg) {
+                        AppPatchesScreen(
+                            viewModel = viewModel,
+                            packageName = pkg,
+                            onBack = onClose,
                         )
                     }
                 }
-            }
-        }
+            },
+        )
 
         // Themed floating snackbar positioned safely above navigation bar / insets
         SnackbarHost(
@@ -711,17 +641,31 @@ private fun ManagerApp(
                 MaterialTheme.colorScheme.primary
             }
 
+            val snackShape = RoundedCornerShape(if (isLiquidGlass) 26.dp else 22.dp)
             Row(
                 modifier = Modifier
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = RoundedCornerShape(22.dp),
-                        spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.18f),
-                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.30f else 0.10f),
+                    .then(
+                        if (isLiquidGlass) {
+                            Modifier.liquidGlassChrome(
+                                shape = snackShape,
+                                isDark = isDark,
+                                backdrop = contentBackdrop,
+                                blurRadius = 22.dp,
+                                tintAlpha = if (isDark) 0.44f else 0.62f,
+                            )
+                        } else {
+                            Modifier
+                                .shadow(
+                                    elevation = 8.dp,
+                                    shape = snackShape,
+                                    spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.18f),
+                                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.30f else 0.10f),
+                                )
+                                .clip(snackShape)
+                                .background(containerBg)
+                                .border(width = 1.dp, color = borderColor, shape = snackShape)
+                        },
                     )
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(containerBg)
-                    .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(22.dp))
                     .padding(
                         start = 20.dp,
                         end = if (data.visuals.actionLabel != null) 12.dp else 20.dp,
@@ -805,6 +749,7 @@ private fun ManagerApp(
                 }
             }
         }
+    }
     }
 }
 

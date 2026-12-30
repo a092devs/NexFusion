@@ -35,8 +35,13 @@ class AppSettings(context: Context) {
         get() = AppPreferenceNames.normalizeTheme(prefs.getString("app_theme", null))
         set(value) = prefs.edit().putString("app_theme", AppPreferenceNames.normalizeTheme(value)).apply()
 
+    /** Whether the user has completed the first-launch UI style picker. */
+    var hasCompletedUiOnboarding: Boolean
+        get() = prefs.getBoolean("ui_style_onboarding_done", false)
+        set(value) = prefs.edit().putBoolean("ui_style_onboarding_done", value).apply()
+
     /**
-     * Selected design system: "material3" or "miuix".
+     * Selected design system: "material3", "miuix", or "liquid_glass".
      *
      * The legacy "miuix_glass" value is migrated on read so the selection survives.
      */
@@ -85,6 +90,18 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean("hide_uninstalled_apps", false)
         set(value) = prefs.edit().putBoolean("hide_uninstalled_apps", value).apply()
 
+    /** Home screen app card layout: "standard", "compact", or "grid". */
+    var appListMode: String
+        get() = AppPreferenceNames.normalizeAppListMode(prefs.getString("app_list_mode", null))
+        set(value) = prefs.edit()
+            .putString("app_list_mode", AppPreferenceNames.normalizeAppListMode(value))
+            .apply()
+
+    /** Whether to display package names on Home app cards. */
+    var showPackageName: Boolean
+        get() = prefs.getBoolean("show_package_name", true)
+        set(value) = prefs.edit().putBoolean("show_package_name", value).apply()
+
     /** Whether verbose hook/DexKit diagnostic logging is enabled in release builds. */
     var verboseLogging: Boolean
         get() = prefs.getBoolean("verbose_logging", false)
@@ -126,6 +143,7 @@ class AppSettings(context: Context) {
 
         const val THEME_STYLE_MATERIAL3 = AppPreferenceNames.THEME_STYLE_MATERIAL3
         const val THEME_STYLE_MIUIX = AppPreferenceNames.THEME_STYLE_MIUIX
+        const val THEME_STYLE_LIQUID_GLASS = AppPreferenceNames.THEME_STYLE_LIQUID_GLASS
 
         const val COLOR_SCHEME_DEFAULT = AppPreferenceNames.COLOR_SCHEME_DEFAULT
     }

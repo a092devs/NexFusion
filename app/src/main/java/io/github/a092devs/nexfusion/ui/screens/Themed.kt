@@ -1,9 +1,11 @@
 package io.github.a092devs.nexfusion.ui.screens
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +25,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +43,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
@@ -62,13 +67,18 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -106,6 +116,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.a092devs.nexfusion.core.R
+import io.github.a092devs.nexfusion.ui.designsystem.adaptiveClickable
+import io.github.a092devs.nexfusion.ui.designsystem.rememberAdaptivePalette
+import io.github.a092devs.nexfusion.ui.liquid.LiquidGlassCard
+import io.github.a092devs.nexfusion.ui.liquid.LiquidGlassToggle
+import io.github.a092devs.nexfusion.ui.liquid.liquidGlassBorderBrush
+import io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardBorder
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardShape
@@ -217,7 +233,7 @@ fun ThemedFloatingActionButton(
 ) {
     val isMiuix = isMiuixStyle
     val fabBg = if (isMiuix) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
-    val fabFg = if (fabBg.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
+    val fabFg = if (isMiuix) MiuixTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimary
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -225,7 +241,9 @@ fun ThemedFloatingActionButton(
         animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
         label = "fab_press_scale",
     )
-    val shape = RoundedCornerShape(22.dp)
+    val isLiquidGlass = isLiquidGlassStyle
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val shape = if (isLiquidGlass) CircleShape else RoundedCornerShape(22.dp)
 
     Box(
         modifier = modifier
@@ -244,25 +262,21 @@ fun ThemedFloatingActionButton(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         fabBg,
-                        lerp(fabBg, Color.Black, 0.08f),
+                        lerp(fabBg, MaterialTheme.colorScheme.scrim, 0.08f),
                     ),
                 ),
             )
             .border(
                 width = 1.dp,
-                brush = Brush.verticalGradient(
+                brush = if (isLiquidGlass) liquidGlassBorderBrush(isDark) else Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.40f),
-                        Color.White.copy(alpha = 0.10f),
+                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.35f),
+                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.08f),
                     ),
                 ),
                 shape = shape,
             )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            )
+            .adaptiveClickable(onClick = onClick, shape = shape, enableScale = false)
             .size(56.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -278,9 +292,9 @@ fun ThemedFloatingActionButton(
 /** Section header: Miuix [SmallTitle] while Miuix is active, the shared M3 style otherwise. */
 @Composable
 fun SectionTitle(text: String) {
-    if (isMiuixStyle) {
-        // The stock onBackgroundVariant sits at ~4.2:1 on the dark window background; the
-        // summary role keeps the section label legible while staying secondary in hierarchy.
+    if (isLiquidGlassStyle) {
+        io.github.a092devs.nexfusion.ui.liquid.LiquidGlassSectionHeader(text)
+    } else if (isMiuixStyle) {
         SmallTitle(
             text = text,
             textColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -386,7 +400,16 @@ fun ThemedCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    if (isMiuixStyle) {
+    if (isLiquidGlassStyle) {
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        LiquidGlassCard(
+            modifier = modifier,
+            isDark = isDark,
+            onClick = onClick,
+        ) {
+            content()
+        }
+    } else if (isMiuixStyle) {
         MiuixCard(modifier = modifier, onClick = onClick) { content() }
     } else {
         Card(
@@ -406,10 +429,34 @@ fun ThemedSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    if (isMiuixStyle) {
+    if (isLiquidGlassStyle) {
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        LiquidGlassToggle(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            isDark = isDark,
+            modifier = modifier,
+        )
+    } else if (isMiuixStyle) {
         MiuixSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
     } else {
-        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled,
+            thumbContent = if (checked) {
+                {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                }
+            } else {
+                null
+            },
+        )
     }
 }
 
@@ -431,7 +478,7 @@ fun ThemedCheckbox(
     }
 }
 
-/** Left-aligned single-row top bar for Miuix, matching Material 3 TopAppBar alignment. */
+/** HyperOS-aligned top bar: generous bold editorial header for top-level pages, compact bar for subpages. */
 @Composable
 fun MiuixAlignedTopAppBar(
     title: String,
@@ -440,13 +487,19 @@ fun MiuixAlignedTopAppBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val isTopLevel = navigationIcon == null
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(color)
             .statusBarsPadding()
-            .height(64.dp)
-            .padding(start = if (navigationIcon != null) 4.dp else 16.dp, end = 4.dp),
+            .heightIn(min = if (isTopLevel) 74.dp else 64.dp)
+            .padding(
+                start = if (isTopLevel) 20.dp else 4.dp,
+                end = 10.dp,
+                top = if (isTopLevel) 8.dp else 4.dp,
+                bottom = if (isTopLevel) 6.dp else 4.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (navigationIcon != null) {
@@ -456,7 +509,9 @@ fun MiuixAlignedTopAppBar(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                fontSize = if (isTopLevel) 28.sp else 20.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = if (isTopLevel) (-0.4).sp else 0.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -475,7 +530,224 @@ fun MiuixAlignedTopAppBar(
     }
 }
 
-/** Icon-only button on the active theme's press semantics. */
+/**
+ * Adaptive dashboard metric tile rendered natively per design system:
+ * translucent glass capsule for Liquid Glass, borderless squircle for HyperOS,
+ * and expressive tonal container for Material You.
+ */
+@Composable
+fun BentoMetricTile(
+    value: String,
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    accentTint: Color = MaterialTheme.colorScheme.primary,
+    onClick: (() -> Unit)? = null,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    when {
+        isLiquidGlassStyle -> {
+            io.github.a092devs.nexfusion.ui.liquid.LiquidGlassStatTile(
+                value = value,
+                label = label,
+                icon = icon,
+                isDark = isDark,
+                tint = accentTint,
+                onClick = onClick,
+                modifier = modifier,
+            )
+        }
+        isMiuixStyle -> {
+            MiuixCard(modifier = modifier, onClick = onClick) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(accentTint.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(icon, contentDescription = null, tint = accentTint, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = value,
+                            fontSize = if (value.length > 4) 15.5.sp else 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MiuixTheme.colorScheme.onSurfaceContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = label,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        else -> {
+            val shape = RoundedCornerShape(22.dp)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = containerColor),
+                shape = shape,
+                modifier = modifier.then(
+                    if (onClick != null) Modifier.adaptiveClickable(onClick = onClick, shape = shape, enableScale = true) else Modifier,
+                ),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(accentTint.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(icon, contentDescription = null, tint = accentTint, modifier = Modifier.size(17.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = value,
+                            fontSize = if (value.length > 4) 15.5.sp else 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Material You Expressive grouped card container for settings and option panels.
+ */
+@Composable
+fun ExpressiveSettingsGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = shape,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+fun ExpressiveSettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        thickness = 0.6.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+    )
+}
+
+@Composable
+fun ExpressiveSettingsSwitchRow(
+    title: String,
+    summary: String? = null,
+    checked: Boolean,
+    icon: ImageVector,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ListItem(
+        headlineContent = {
+            Text(title, fontWeight = FontWeight.Medium)
+        },
+        supportingContent = summary?.let { { Text(it) } },
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(iconTint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(19.dp))
+            }
+        },
+        trailingContent = {
+            ThemedSwitch(checked = checked, onCheckedChange = onCheckedChange)
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.adaptiveClickable(onClick = { onCheckedChange(!checked) }),
+    )
+}
+
+@Composable
+fun ExpressiveSettingsNavRow(
+    title: String,
+    summary: String? = null,
+    icon: ImageVector,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    showChevron: Boolean = true,
+    onClick: (() -> Unit)? = null,
+) {
+    ListItem(
+        headlineContent = {
+            Text(title, fontWeight = FontWeight.Medium)
+        },
+        supportingContent = summary?.let { { Text(it) } },
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(iconTint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(19.dp))
+            }
+        },
+        trailingContent = if (showChevron && onClick != null) {
+            {
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                )
+            }
+        } else null,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = if (onClick != null) Modifier.adaptiveClickable(onClick = onClick) else Modifier,
+    )
+}
+
+/** Icon-only button with crisp circular ripple and damped spring bounce per active theme. */
 @Composable
 fun ThemedIconButton(
     onClick: () -> Unit,
@@ -484,9 +756,95 @@ fun ThemedIconButton(
     content: @Composable () -> Unit,
 ) {
     if (isMiuixStyle) {
-        MiuixIconButton(onClick = onClick, modifier = modifier, enabled = enabled) { content() }
+        Box(
+            modifier = modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .adaptiveClickable(
+                    onClick = onClick,
+                    enabled = enabled,
+                    shape = CircleShape,
+                    bounded = true,
+                    enableScale = true,
+                    pressedScale = 0.88f,
+                    role = Role.Button,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
     } else {
         IconButton(onClick = onClick, modifier = modifier, enabled = enabled) { content() }
+    }
+}
+
+/**
+ * Smooth, theme-native download progress bar with fluid progress interpolation.
+ */
+@Composable
+fun ThemedDownloadProgress(
+    progress: Float?,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    val isDark = cs.background.luminance() < 0.5f
+    val isLiquidGlass = isLiquidGlassStyle
+
+    if (progress != null && progress >= 0f) {
+        val animatedProgress by animateFloatAsState(
+            targetValue = progress.coerceIn(0f, 1f),
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+            label = "themed_dl_progress",
+        )
+        if (isLiquidGlass || isMiuixStyle) {
+            val trackColor = if (isLiquidGlass) {
+                cs.onSurface.copy(alpha = if (isDark) 0.14f else 0.10f)
+            } else {
+                MiuixTheme.colorScheme.surfaceContainerHighest
+            }
+            val fillColor = if (isLiquidGlass) cs.primary else MiuixTheme.colorScheme.primary
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(trackColor)
+                    .then(
+                        if (isLiquidGlass) {
+                            Modifier.border(0.5.dp, liquidGlassBorderBrush(isDark), CircleShape)
+                        } else Modifier,
+                    ),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(animatedProgress.coerceAtLeast(0.02f))
+                        .clip(CircleShape)
+                        .background(fillColor),
+                )
+            }
+        } else {
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(CircleShape),
+            )
+        }
+    } else {
+        LinearProgressIndicator(
+            color = if (isMiuixStyle && !isLiquidGlass) MiuixTheme.colorScheme.primary else cs.primary,
+            trackColor = if (isLiquidGlass) {
+                cs.onSurface.copy(alpha = if (isDark) 0.14f else 0.10f)
+            } else {
+                cs.surfaceContainerHighest
+            },
+            modifier = modifier
+                .fillMaxWidth()
+                .height(if (isLiquidGlass) 6.dp else 5.dp)
+                .clip(CircleShape),
+        )
     }
 }
 
@@ -514,8 +872,30 @@ fun ThemedFilledButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    val shape = RoundedCornerShape(18.dp)
-    if (isMiuixStyle) {
+    val shape = RoundedCornerShape(if (isLiquidGlassStyle) 50 else 18)
+    if (isLiquidGlassStyle) {
+        val cs = MaterialTheme.colorScheme
+        val isDark = cs.background.luminance() < 0.5f
+        val bg = if (enabled) cs.primary.copy(alpha = if (isDark) 0.85f else 0.92f) else cs.surfaceContainerHighest.copy(alpha = 0.5f)
+        val fg = if (enabled) cs.onPrimary else cs.onSurfaceVariant
+        Row(
+            modifier = modifier
+                .heightIn(min = 38.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .border(0.8.dp, liquidGlassBorderBrush(isDark), CircleShape)
+                .adaptiveClickable(onClick = onClick, enabled = enabled, shape = CircleShape, enableScale = true, pressedScale = 0.96f)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    } else if (isMiuixStyle) {
         val bg = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimaryButton
         val fg = if (enabled) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.disabledOnPrimaryButton
         Row(
@@ -523,7 +903,7 @@ fun ThemedFilledButton(
                 .heightIn(min = 36.dp)
                 .clip(shape)
                 .background(bg)
-                .clickable(enabled = enabled, onClick = onClick)
+                .adaptiveClickable(onClick = onClick, enabled = enabled, shape = shape, enableScale = true, pressedScale = 0.97f)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -565,8 +945,30 @@ fun ThemedOutlinedButton(
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
 ) {
-    val shape = RoundedCornerShape(18.dp)
-    if (isMiuixStyle) {
+    val shape = RoundedCornerShape(if (isLiquidGlassStyle) 50 else 18)
+    if (isLiquidGlassStyle) {
+        val cs = MaterialTheme.colorScheme
+        val isDark = cs.background.luminance() < 0.5f
+        val bg = cs.surfaceContainerHigh.copy(alpha = if (isDark) 0.58f else 0.78f)
+        val fg = cs.onSurface
+        Row(
+            modifier = modifier
+                .heightIn(min = 38.dp)
+                .clip(CircleShape)
+                .background(if (enabled) bg else bg.copy(alpha = 0.45f))
+                .border(0.8.dp, liquidGlassBorderBrush(isDark), CircleShape)
+                .adaptiveClickable(onClick = onClick, enabled = enabled, shape = CircleShape, enableScale = true, pressedScale = 0.96f)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (leadingIcon != null) {
+                Icon(leadingIcon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        }
+    } else if (isMiuixStyle) {
         val bg = MiuixTheme.colorScheme.surfaceContainerHighest
         val fg = MiuixTheme.colorScheme.onSurfaceContainerHighest
         Row(
@@ -574,7 +976,7 @@ fun ThemedOutlinedButton(
                 .heightIn(min = 36.dp)
                 .clip(shape)
                 .background(if (enabled) bg else bg.copy(alpha = 0.5f))
-                .clickable(enabled = enabled, onClick = onClick)
+                .adaptiveClickable(onClick = onClick, enabled = enabled, shape = shape, enableScale = true, pressedScale = 0.97f)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -622,7 +1024,7 @@ fun ThemedOutlinedButton(
     }
 }
 
-/** Selectable filter pill: a Miuix-styled capsule or the Material 3 filter chip. */
+/** Selectable filter pill across Liquid Glass, HyperOS, and Material You. */
 @Composable
 fun ThemedChip(
     label: String,
@@ -630,10 +1032,39 @@ fun ThemedChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (isMiuixStyle) {
+    if (isLiquidGlassStyle) {
+        val cs = MaterialTheme.colorScheme
+        val isDark = cs.background.luminance() < 0.5f
+        val background = if (selected) {
+            cs.primary
+        } else {
+            if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.72f)
+        }
+        val content = if (selected) cs.onPrimary else cs.onSurface
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = content,
+            modifier = modifier
+                .clip(CircleShape)
+                .background(background)
+                .border(
+                    width = if (selected) 0.9.dp else 0.75.dp,
+                    brush = if (selected) {
+                        Brush.verticalGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.12f)),
+                        )
+                    } else {
+                        liquidGlassBorderBrush(isDark)
+                    },
+                    shape = CircleShape,
+                )
+                .adaptiveClickable(onClick = onClick, shape = CircleShape, enableScale = true, pressedScale = 0.96f)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+        )
+    } else if (isMiuixStyle) {
         val background = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondaryContainer
-        // The stock dark pairing onSecondaryContainer (#7C7C7C) on secondaryContainer (#434343)
-        // measures ~2.6:1; the surface-container content role keeps the capsule label readable.
         val content = if (selected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceContainer
         Text(
             text = label,
@@ -642,7 +1073,7 @@ fun ThemedChip(
             modifier = modifier
                 .clip(CircleShape)
                 .background(background)
-                .clickable(onClick = onClick)
+                .adaptiveClickable(onClick = onClick, shape = CircleShape)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
         )
     } else {
@@ -650,10 +1081,6 @@ fun ThemedChip(
     }
 }
 
-/**
- * Compact filled action button sized specifically for cards, preventing
- * oversized buttons while maintaining a comfortable touch target.
- */
 @Composable
 fun ThemedCompactFilledButton(
     label: String,
@@ -664,8 +1091,33 @@ fun ThemedCompactFilledButton(
     icon: ImageVector? = null,
 ) {
     val isMiuix = isMiuixStyle
-    val shape = RoundedCornerShape(17.dp)
-    if (isMiuix) {
+    val shape = RoundedCornerShape(if (isLiquidGlassStyle) 50 else 17)
+    if (isLiquidGlassStyle) {
+        val cs = MaterialTheme.colorScheme
+        val isDark = cs.background.luminance() < 0.5f
+        val bg = if (enabled || loading) cs.primary else cs.surfaceContainerHighest
+        val fg = if (enabled || loading) cs.onPrimary else cs.onSurfaceVariant
+        Row(
+            modifier = modifier
+                .heightIn(min = 34.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .border(0.75.dp, liquidGlassBorderBrush(isDark), CircleShape)
+                .adaptiveClickable(onClick = onClick, enabled = enabled && !loading, shape = CircleShape, enableScale = true, pressedScale = 0.96f)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(modifier = Modifier.size(15.dp), color = fg, strokeWidth = 2.dp)
+                Spacer(Modifier.width(6.dp))
+            } else if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    } else if (isMiuix) {
         val bg = if (enabled || loading) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimaryButton
         val fg = if (enabled || loading) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.disabledOnPrimaryButton
         Row(
@@ -673,17 +1125,13 @@ fun ThemedCompactFilledButton(
                 .heightIn(min = 34.dp)
                 .clip(shape)
                 .background(bg)
-                .clickable(enabled = enabled && !loading, onClick = onClick)
+                .adaptiveClickable(onClick = onClick, enabled = enabled && !loading, shape = shape, enableScale = true, pressedScale = 0.97f)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(15.dp),
-                    color = fg,
-                    strokeWidth = 2.dp,
-                )
+                CircularProgressIndicator(modifier = Modifier.size(15.dp), color = fg, strokeWidth = 2.dp)
                 Spacer(Modifier.width(6.dp))
             } else if (icon != null) {
                 Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
@@ -719,9 +1167,6 @@ fun ThemedCompactFilledButton(
     }
 }
 
-/**
- * Compact secondary action button (e.g. Changelog).
- */
 @Composable
 fun ThemedCompactTonalButton(
     label: String,
@@ -731,8 +1176,30 @@ fun ThemedCompactTonalButton(
     icon: ImageVector? = null,
 ) {
     val isMiuix = isMiuixStyle
-    val shape = RoundedCornerShape(17.dp)
-    if (isMiuix) {
+    val shape = RoundedCornerShape(if (isLiquidGlassStyle) 50 else 17)
+    if (isLiquidGlassStyle) {
+        val cs = MaterialTheme.colorScheme
+        val isDark = cs.background.luminance() < 0.5f
+        val bg = cs.surfaceContainerHigh.copy(alpha = if (isDark) 0.58f else 0.78f)
+        val fg = cs.onSurface
+        Row(
+            modifier = modifier
+                .heightIn(min = 34.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .border(0.75.dp, liquidGlassBorderBrush(isDark), CircleShape)
+                .adaptiveClickable(onClick = onClick, enabled = enabled, shape = CircleShape, enableScale = true, pressedScale = 0.96f)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+    } else if (isMiuix) {
         val bg = MiuixTheme.colorScheme.surfaceContainerHighest
         val fg = MiuixTheme.colorScheme.onSurfaceContainerHighest
         Row(
@@ -740,7 +1207,7 @@ fun ThemedCompactTonalButton(
                 .heightIn(min = 34.dp)
                 .clip(shape)
                 .background(bg)
-                .clickable(enabled = enabled, onClick = onClick)
+                .adaptiveClickable(onClick = onClick, enabled = enabled, shape = shape, enableScale = true, pressedScale = 0.97f)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -768,11 +1235,6 @@ fun ThemedCompactTonalButton(
     }
 }
 
-/**
- * Single-line search field with a leading search glyph and a clear action.
- * Uses a centered capsule layout with precise vertical alignment between
- * the leading search glyph and the placeholder/input text on both MIUIX and Material 3.
- */
 @Composable
 fun ThemedSearchField(
     value: String,
@@ -782,27 +1244,18 @@ fun ThemedSearchField(
 ) {
     val icons = appIcons()
     val isMiuix = isMiuixStyle
+    val isLiquidGlass = isLiquidGlassStyle
+    val cs = MaterialTheme.colorScheme
+    val isDark = cs.background.luminance() < 0.5f
     val shape = RoundedCornerShape(24.dp)
-    val backgroundColor = if (isMiuix) {
-        MiuixTheme.colorScheme.surfaceContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+    val backgroundColor = when {
+        isLiquidGlass -> cs.surfaceContainer.copy(alpha = if (isDark) 0.58f else 0.76f)
+        isMiuix -> MiuixTheme.colorScheme.surfaceContainer
+        else -> cs.surfaceContainerHigh
     }
-    val contentColor = if (isMiuix) {
-        MiuixTheme.colorScheme.onSurfaceContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val placeholderColor = if (isMiuix) {
-        MiuixTheme.colorScheme.onSurfaceSecondary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val iconTint = if (isMiuix) {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val contentColor = if (isMiuix && !isLiquidGlass) MiuixTheme.colorScheme.onSurfaceContainer else cs.onSurface
+    val placeholderColor = if (isMiuix && !isLiquidGlass) MiuixTheme.colorScheme.onSurfaceSecondary else cs.onSurfaceVariant
+    val iconTint = if (isMiuix && !isLiquidGlass) MiuixTheme.colorScheme.onSurfaceVariantSummary else cs.onSurfaceVariant
 
     Row(
         modifier = modifier
@@ -810,6 +1263,9 @@ fun ThemedSearchField(
             .heightIn(min = 46.dp)
             .clip(shape)
             .background(backgroundColor)
+            .then(
+                if (isLiquidGlass) Modifier.border(0.8.dp, liquidGlassBorderBrush(isDark), shape) else Modifier,
+            )
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -872,7 +1328,34 @@ fun ThemedTextField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
 ) {
-    if (isMiuixStyle) {
+    if (isLiquidGlassStyle) {
+        val cs = MaterialTheme.colorScheme
+        val isDark = cs.background.luminance() < 0.5f
+        val shape = RoundedCornerShape(16.dp)
+        Column(
+            modifier = modifier
+                .clip(shape)
+                .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.72f))
+                .border(0.8.dp, liquidGlassBorderBrush(isDark), shape)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = cs.primary,
+            )
+            Spacer(Modifier.height(4.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = singleLine,
+                textStyle = TextStyle(color = cs.onSurface, fontSize = 15.sp),
+                cursorBrush = SolidColor(cs.primary),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    } else if (isMiuixStyle) {
         MiuixTextField(
             value = value,
             onValueChange = onValueChange,
@@ -912,7 +1395,145 @@ fun ThemedDialog(
 ) {
     if (!show) return
 
-    if (isMiuixStyle) {
+    if (isLiquidGlassStyle) {
+        val cs = MaterialTheme.colorScheme
+        val isDark = cs.background.luminance() < 0.5f
+        val glassBrush = Brush.verticalGradient(
+            colors = if (isDark) {
+                listOf(
+                    Color(0xFF262C3D).copy(alpha = 0.94f),
+                    Color(0xFF141824).copy(alpha = 0.90f),
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.97f),
+                    Color(0xFFF2F5FA).copy(alpha = 0.93f),
+                )
+            },
+        )
+        val shape = RoundedCornerShape(30.dp)
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = onDismissRequest,
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = true,
+            ),
+        ) {
+            val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            androidx.compose.runtime.SideEffect {
+                if (dialogWindow != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    dialogWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    dialogWindow.attributes = dialogWindow.attributes.apply {
+                        blurBehindRadius = 48
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = 28.dp,
+                            shape = shape,
+                            ambientColor = Color.Black.copy(alpha = if (isDark) 0.65f else 0.18f),
+                            spotColor = Color.Black.copy(alpha = if (isDark) 0.72f else 0.24f),
+                        )
+                        .clip(shape)
+                        .background(glassBrush)
+                        .border(width = 1.dp, brush = liquidGlassBorderBrush(isDark), shape = shape)
+                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                ) {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onSurface,
+                            modifier = Modifier.padding(bottom = 14.dp),
+                        )
+                    }
+                    Box(modifier = Modifier.heightIn(max = 420.dp)) {
+                        content()
+                    }
+                    if (confirmText != null || dismissText != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 18.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            if (dismissText != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isDark) Color.White.copy(alpha = 0.13f)
+                                            else Color.Black.copy(alpha = 0.06f),
+                                        )
+                                        .border(0.8.dp, liquidGlassBorderBrush(isDark), CircleShape)
+                                        .adaptiveClickable(
+                                            onClick = { onDismiss?.invoke() ?: onDismissRequest() },
+                                            shape = CircleShape,
+                                            enableScale = true,
+                                            pressedScale = 0.96f,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = dismissText,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cs.onSurface,
+                                    )
+                                }
+                            }
+                            if (confirmText != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                        .clip(CircleShape)
+                                        .background(if (confirmEnabled) cs.primary else cs.primary.copy(alpha = 0.4f))
+                                        .border(
+                                            width = 0.85.dp,
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.12f)),
+                                            ),
+                                            shape = CircleShape,
+                                        )
+                                        .adaptiveClickable(
+                                            onClick = { onConfirm?.invoke() ?: onDismissRequest() },
+                                            enabled = confirmEnabled,
+                                            shape = CircleShape,
+                                            enableScale = true,
+                                            pressedScale = 0.96f,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = confirmText,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cs.onPrimary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else if (isMiuixStyle) {
         WindowDialog(show = true, title = title, onDismissRequest = onDismissRequest) {
             Column {
                 content()
@@ -1010,8 +1631,18 @@ fun ThemedRadioDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = select)
-                        .padding(vertical = 8.dp),
+                        .adaptiveClickable(
+                            onClick = select,
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .background(
+                            if (isLiquidGlassStyle && selected == value) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            } else {
+                                Color.Transparent
+                            },
+                        )
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                 ) {
                     if (isMiuixStyle) {
                         MiuixRadioButton(selected = selected == value, onClick = select)
@@ -1181,7 +1812,7 @@ data class ThemedMenuItem(
     val onClick: () -> Unit,
 )
 
-/** Overflow menu on the active theme: unified DropdownMenu positioned below the anchor with safe screen margins. */
+/** Overflow menu on the active theme: Liquid Glass frosted glass popup, MIUIX squircle popup, or Material You tonal menu. */
 @Composable
 fun ThemedMenu(
     expanded: Boolean,
@@ -1189,29 +1820,67 @@ fun ThemedMenu(
     items: List<ThemedMenuItem>,
     modifier: Modifier = Modifier,
 ) {
+    val cs = MaterialTheme.colorScheme
+    val isDark = cs.background.luminance() < 0.5f
+    val isLiquidGlass = isLiquidGlassStyle
+    val isMiuix = isMiuixStyle
+
+    val menuShape = when {
+        isLiquidGlass -> RoundedCornerShape(22.dp)
+        isMiuix -> RoundedCornerShape(20.dp)
+        else -> RoundedCornerShape(20.dp)
+    }
+    val menuBg = when {
+        isLiquidGlass -> cs.surfaceContainerHigh.copy(
+            alpha = if (isDark) {
+                io.github.a092devs.nexfusion.ui.liquid.LiquidGlassTokens.Overlay.darkTintAlpha
+            } else {
+                io.github.a092devs.nexfusion.ui.liquid.LiquidGlassTokens.Overlay.lightTintAlpha
+            },
+        )
+        isMiuix -> MiuixTheme.colorScheme.surfaceContainerHigh
+        else -> cs.surfaceContainerHigh
+    }
+    val menuBorder = if (isLiquidGlass) {
+        androidx.compose.foundation.BorderStroke(0.9.dp, liquidGlassBorderBrush(isDark))
+    } else null
+
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(16.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = menuShape,
+        containerColor = menuBg,
+        tonalElevation = 0.dp,
+        shadowElevation = if (isLiquidGlass) 14.dp else 6.dp,
+        border = menuBorder,
         modifier = modifier,
     ) {
         items.forEach { item ->
+            val accentTint = if (isMiuix && !isLiquidGlass) MiuixTheme.colorScheme.primary else cs.primary
+            val normalTint = if (isMiuix && !isLiquidGlass) MiuixTheme.colorScheme.onSurfaceContainer else cs.onSurface
             DropdownMenuItem(
                 text = {
                     Text(
                         text = item.label,
-                        fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (item.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (item.selected) accentTint else normalTint,
                     )
                 },
-                leadingIcon = item.icon?.let { icon -> { Icon(icon, contentDescription = null) } },
+                leadingIcon = item.icon?.let { icon ->
+                    {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = if (item.selected) accentTint else normalTint.copy(alpha = 0.85f),
+                        )
+                    }
+                },
                 trailingIcon = if (item.selected) {
                     {
                         Icon(
                             Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = accentTint,
                         )
                     }
                 } else {

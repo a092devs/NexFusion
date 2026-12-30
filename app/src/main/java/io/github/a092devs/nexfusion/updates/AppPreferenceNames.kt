@@ -13,9 +13,10 @@ object AppPreferenceNames {
     const val THEME_DARK = "dark"
     const val THEME_AMOLED = "amoled"
 
-    /** Design system options: AndroidX Material 3 and the official Miuix library. */
+    /** Design system options: AndroidX Material 3, official Miuix, and Apple-inspired Liquid Glass. */
     const val THEME_STYLE_MATERIAL3 = "material3"
     const val THEME_STYLE_MIUIX = "miuix"
+    const val THEME_STYLE_LIQUID_GLASS = "liquid_glass"
 
     /**
      * Historical value of the Miuix style. Early builds stored "miuix_glass"; it is migrated on
@@ -91,8 +92,22 @@ object AppPreferenceNames {
         else -> COLOR_SCHEME_DEFAULT
     }
 
+    /** Home screen app card layout modes. */
+    const val APP_LIST_STANDARD = "standard"
+    const val APP_LIST_COMPACT = "compact"
+    const val APP_LIST_GRID = "grid"
+
+    val APP_LIST_MODES = listOf(APP_LIST_STANDARD, APP_LIST_COMPACT, APP_LIST_GRID)
+
+    fun normalizeAppListMode(raw: String?): String = when (raw) {
+        APP_LIST_COMPACT -> APP_LIST_COMPACT
+        APP_LIST_GRID -> APP_LIST_GRID
+        else -> APP_LIST_STANDARD
+    }
+
     /** Maps any stored theme-style value to a supported one. */
     fun normalizeStyle(raw: String?): String = when (raw) {
+        THEME_STYLE_LIQUID_GLASS -> THEME_STYLE_LIQUID_GLASS
         THEME_STYLE_MIUIX, LEGACY_THEME_STYLE_MIUIX -> THEME_STYLE_MIUIX
         else -> THEME_STYLE_MATERIAL3
     }
@@ -106,4 +121,5 @@ object AppPreferenceNames {
     }
 
     fun isMiuix(style: String?): Boolean = normalizeStyle(style) == THEME_STYLE_MIUIX
+    fun isLiquidGlass(style: String?): Boolean = normalizeStyle(style) == THEME_STYLE_LIQUID_GLASS
 }

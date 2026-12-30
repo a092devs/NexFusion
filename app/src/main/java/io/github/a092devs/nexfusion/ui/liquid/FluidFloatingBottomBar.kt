@@ -250,7 +250,7 @@ fun FluidFloatingBottomBar(
     val isBlurEffective = isTranslucent && backdrop != null && shaderSupported
 
     val containerColor = if (isBlurEffective) {
-        if (isDark) surfaceContainer.copy(alpha = 0.38f) else surfaceContainer.copy(alpha = 0.52f)
+        if (isDark) Color(0xFF101218).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.50f)
     } else {
         surfaceContainerHigh.copy(alpha = 1.0f)
     }
@@ -369,6 +369,7 @@ fun FluidFloatingBottomBar(
     val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
     val pillHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = 90f)
 
+    val isDraggingPill = dampedDragAnimation.pressProgress > 0.02f
     val combinedBackdrop = rememberCombinedBackdrop(effectiveBackdrop, tabsBackdrop)
 
     Box(
@@ -397,15 +398,19 @@ fun FluidFloatingBottomBar(
                             backdrop = effectiveBackdrop,
                             shape = { pillShape },
                             effects = {
-                                padding = maxOf(padding, 40.dp.toPx())
+                                padding = maxOf(padding, LiquidGlassTokens.FloatingControl.blurRadius.toPx())
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
+                                blur(
+                                    LiquidGlassTokens.FloatingControl.blurRadius.toPx() * 0.5f,
+                                    LiquidGlassTokens.FloatingControl.blurRadius.toPx() * 0.5f,
+                                )
                                 lens(
-                                    refractionHeight = 24.dp.toPx(),
-                                    refractionAmount = 24.dp.toPx(),
+                                    refractionHeight = LiquidGlassTokens.FloatingControl.refractionHeight.toPx(),
+                                    refractionAmount = LiquidGlassTokens.FloatingControl.refractionAmount.toPx(),
+                                    chromaticAberration = LiquidGlassTokens.FloatingControl.chromaticAberration,
                                 )
                             },
-                            highlight = { baseHighlight.value.copy(alpha = 0.75f) },
+                            highlight = { baseHighlight.value.copy(alpha = if (isDark) 0.85f else 1f) },
                             layerBlock = {
                                 val width = size.width.coerceAtLeast(1f)
                                 val s = lerp(
@@ -501,8 +506,8 @@ fun FluidFloatingBottomBar(
             }
         }
 
-        // Secondary Tabs Backdrop Layer (for real-time refraction behind the sliding pill)
-        if (isBlurEffective) {
+        // Secondary Tabs Backdrop Layer — only runs AGSL shader during active drag/press to avoid 2x idle GPU passes
+        if (isBlurEffective && isDraggingPill) {
             CompositionLocalProvider(
                 LocalFloatingBottomBarTabScale provides {
                     lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
@@ -520,10 +525,11 @@ fun FluidFloatingBottomBar(
                             shape = { pillShape },
                             effects = {
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
+                                blur(12.dp.toPx(), 12.dp.toPx())
                                 lens(
-                                    refractionHeight = 24.dp.toPx(),
-                                    refractionAmount = 24.dp.toPx(),
+                                    refractionHeight = 26.dp.toPx(),
+                                    refractionAmount = 42.dp.toPx(),
+                                    chromaticAberration = 0.03f,
                                 )
                             },
                             onDrawSurface = { drawRect(containerColor) },
@@ -559,7 +565,7 @@ fun FluidFloatingBottomBar(
         // Dynamic Spring-Sliding Indicator Pill
         if (tabWidthPx > 0f) {
             val tabWidthDp = with(density) { tabWidthPx.toDp() }
-            if (isBlurEffective) {
+            if (isBlurEffective && isDraggingPill) {
                 Box(
                     Modifier
                         .padding(horizontal = 4.dp)
@@ -573,10 +579,10 @@ fun FluidFloatingBottomBar(
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
                                 lens(
-                                    refractionHeight = 10.dp.toPx() * progress,
-                                    refractionAmount = 14.dp.toPx() * progress,
+                                    refractionHeight = 8.dp.toPx() * progress,
+                                    refractionAmount = 10.dp.toPx() * progress,
                                     depthEffect = true,
-                                    chromaticAberration = 0.5f,
+                                    chromaticAberration = 0.08f,
                                 )
                             },
                             highlight = { pillHighlight.value.copy(alpha = dampedDragAnimation.pressProgress) },
@@ -591,13 +597,13 @@ fun FluidFloatingBottomBar(
                                 val progress = dampedDragAnimation.pressProgress
                                 drawRect(
                                     color = if (!isDark) {
-                                        Color.Black.copy(alpha = 0.10f)
+                                        Color.White.copy(alpha = 0.74f)
                                     } else {
-                                        Color.White.copy(alpha = 0.12f)
+                                        Color.White.copy(alpha = 0.16f)
                                     },
                                     alpha = 1f - progress,
                                 )
-                                drawRect(accentColor.copy(alpha = if (isDark) 0.22f else 0.14f))
+                                drawRect(accentColor.copy(alpha = (if (isDark) 0.14f else 0.08f) * (1f - progress * 0.5f)))
                             },
                         )
                         .innerShadow(shape = pillShape) {
@@ -610,9 +616,32 @@ fun FluidFloatingBottomBar(
                         .height(56.dp)
                         .width(tabWidthDp),
                 )
+            } else if (isBlurEffective) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .graphicsLayer {
+                            val progressOffset = dampedDragAnimation.value * tabWidthPx
+                            translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                            scaleX = dampedDragAnimation.scaleX
+                            scaleY = dampedDragAnimation.scaleY
+                        }
+                        .clip(pillShape)
+                        .background(
+                            if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.68f),
+                            pillShape,
+                        )
+                        .border(
+                            width = 0.75.dp,
+                            color = Color.White.copy(alpha = if (isDark) 0.24f else 0.88f),
+                            shape = pillShape,
+                        )
+                        .height(56.dp)
+                        .width(tabWidthDp),
+                )
             } else {
-                val opaquePillBg = primaryContainer.copy(alpha = 1.0f)
-                val opaquePillContent = onPrimaryContainer
+                val opaquePillBg = accentColor.copy(alpha = if (isDark) 0.28f else 0.16f)
+                val opaquePillContent = accentColor
                 Box(
                     Modifier
                         .padding(horizontal = 4.dp)

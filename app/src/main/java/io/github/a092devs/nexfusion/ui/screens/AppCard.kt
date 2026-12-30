@@ -3,7 +3,6 @@ package io.github.a092devs.nexfusion.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,12 +33,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,6 +55,8 @@ import io.github.a092devs.nexfusion.core.compatibility.CompatibilityStatus
 import io.github.a092devs.nexfusion.core.compatibility.VersionComparator
 import io.github.a092devs.nexfusion.core.discovery.AppDiscovery
 import io.github.a092devs.nexfusion.core.discovery.AppItemState
+import io.github.a092devs.nexfusion.ui.designsystem.adaptiveClickable
+import io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle
 import io.github.a092devs.nexfusion.ui.theme.isMiuixStyle
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardBorder
 import io.github.a092devs.nexfusion.ui.theme.nexFusionCardShape
@@ -69,13 +75,25 @@ fun AppCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     matchedPatches: List<String> = emptyList(),
+    showPackageName: Boolean = true,
+    compact: Boolean = false,
     onLaunch: (() -> Unit)? = null,
     onForceStop: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val icon = if (app.isInstalled) {
-        remember(app.packageName) { AppDiscovery.loadAppIcon(context, app.packageName) }
-    } else null
+    val icon by produceState(
+        initialValue = if (app.isInstalled) AppDiscovery.getCachedIcon(app.packageName) else null,
+        app.packageName,
+        app.isInstalled,
+    ) {
+        if (app.isInstalled && value == null) {
+            value = withContext(Dispatchers.IO) {
+                AppDiscovery.loadAppIcon(context, app.packageName)
+            }
+        } else if (!app.isInstalled && value != null) {
+            value = null
+        }
+    }
 
     val isMiuix = isMiuixStyle
     val baseContainer = if (app.isInstalled) {
@@ -86,16 +104,18 @@ fun AppCard(
     val containerColor = if (isMiuix) baseContainer.copy(alpha = 0.82f) else baseContainer
 
     if (isMiuix) {
-        MiuixCard(
+        ThemedCard(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 5.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
             onClick = onClick,
         ) {
             AppCardDetails(
                 app = app,
                 icon = icon,
                 matchedPatches = matchedPatches,
+                showPackageName = showPackageName,
+                compact = compact,
                 onLaunch = onLaunch,
                 onForceStop = onForceStop,
             )
@@ -104,8 +124,8 @@ fun AppCard(
         Card(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .clickable(onClick = onClick),
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .adaptiveClickable(onClick = onClick, shape = nexFusionCardShape()),
             colors = CardDefaults.cardColors(containerColor = containerColor),
             shape = nexFusionCardShape(),
             border = nexFusionCardBorder(),
@@ -114,6 +134,8 @@ fun AppCard(
                 app = app,
                 icon = icon,
                 matchedPatches = matchedPatches,
+                showPackageName = showPackageName,
+                compact = compact,
                 onLaunch = onLaunch,
                 onForceStop = onForceStop,
             )
@@ -126,33 +148,44 @@ private fun AppCardDetails(
     app: AppItemState,
     icon: ImageBitmap?,
     matchedPatches: List<String> = emptyList(),
+    showPackageName: Boolean = true,
+    compact: Boolean = false,
     onLaunch: (() -> Unit)? = null,
     onForceStop: (() -> Unit)? = null,
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(if (compact) 10.dp else 14.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
             AppIconBadge(icon = icon, brandColor = app.appIconColor, appName = app.appName)
 
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(if (compact) 12.dp else 16.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = app.appName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = app.packageName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            val adaptive = io.github.a092devs.nexfusion.ui.layout.LocalAdaptiveLayout.current
+            val isLandscapeGrid = adaptive.isLandscape && compact
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = if (isLandscapeGrid) Alignment.CenterHorizontally else Alignment.Start,
+            ) {
+                if (!isLandscapeGrid) {
+                    Text(
+                        text = app.appName,
+                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (showPackageName && !compact) {
+                    Text(
+                        text = app.packageName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
 
                 Spacer(Modifier.size(4.dp))
 
@@ -161,61 +194,72 @@ private fun AppCardDetails(
                     !app.isInstalled || (!isCompatible && app.installedVersionName != null && VersionComparator.compare(app.installedVersionName, app.recommendedVersion) != 0)
                 )
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    val installedText = if (app.isInstalled) {
-                        when {
-                            app.installedVersionName != null -> "v${app.installedVersionName}"
-                            app.isDualApp -> stringResource(R.string.badge_dual_app)
-                            else -> "v?"
+                if (!isLandscapeGrid) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        val installedText = if (app.isInstalled) {
+                            when {
+                                app.installedVersionName != null -> "v${app.installedVersionName}"
+                                app.isDualApp -> stringResource(R.string.badge_dual_app)
+                                else -> "v?"
+                            }
+                        } else {
+                            stringResource(R.string.status_not_installed)
                         }
-                    } else {
-                        stringResource(R.string.status_not_installed)
-                    }
-                    Text(
-                        text = installedText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (app.isInstalled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (shouldShowRec) Modifier.weight(1f, fill = false) else Modifier,
-                    )
-
-                    if (shouldShowRec) {
                         Text(
-                            text = "• Rec: v${app.recommendedVersion}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Normal,
+                            text = installedText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (app.isInstalled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = if (shouldShowRec) Modifier.weight(1f, fill = false) else Modifier,
                         )
+
+                        if (shouldShowRec) {
+                            Text(
+                                text = "• Rec: v${app.recommendedVersion}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
                     }
+                } else {
+                    // Omit app name label cleanly in landscape grid cells when narrow so no "..." ever appears.
+                    Text(
+                        text = app.appName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Clip,
+                    )
                 }
             }
 
             if (app.isInstalled && !app.isExcluded && app.inScope && onLaunch != null && onForceStop != null) {
-                val isMiuix = isMiuixStyle
-                val stopBg = if (isMiuix) {
+                val useMiuixTokens = isMiuixStyle && !isLiquidGlassStyle
+                val stopBg = if (useMiuixTokens) {
                     top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer.copy(alpha = 0.11f)
                 } else {
                     MaterialTheme.colorScheme.secondaryContainer
                 }
-                val stopTint = if (isMiuix) {
+                val stopTint = if (useMiuixTokens) {
                     top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer
                 } else {
                     MaterialTheme.colorScheme.onSecondaryContainer
                 }
-                val launchBg = if (isMiuix) {
+                val launchBg = if (useMiuixTokens) {
                     top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primaryContainer
                 } else {
                     MaterialTheme.colorScheme.primaryContainer
                 }
-                val launchTint = if (isMiuix) {
+                val launchTint = if (useMiuixTokens) {
                     top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onPrimaryContainer
@@ -232,7 +276,7 @@ private fun AppCardDetails(
                             .heightIn(min = 36.dp)
                             .clip(RoundedCornerShape(50))
                             .background(stopBg)
-                            .clickable(onClick = onForceStop)
+                            .adaptiveClickable(onClick = onForceStop, shape = RoundedCornerShape(50), enableScale = true, pressedScale = 0.94f)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -249,7 +293,7 @@ private fun AppCardDetails(
                             .heightIn(min = 36.dp)
                             .clip(RoundedCornerShape(50))
                             .background(launchBg)
-                            .clickable(onClick = onLaunch)
+                            .adaptiveClickable(onClick = onLaunch, shape = RoundedCornerShape(50), enableScale = true, pressedScale = 0.94f)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -333,7 +377,7 @@ private fun AppCardDetails(
             VersionComparator.compare(app.installedVersionName, app.recommendedVersion) > 0
 
         if (isUpdatedPastRecommended) {
-            val isDark = isSystemInDarkTheme()
+            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
             val warnColor = if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -417,7 +461,7 @@ private fun AppIconBadge(
 
 @Composable
 fun CompatibilityChip(status: CompatibilityStatus) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     when (status) {
         is CompatibilityStatus.Compatible -> StatusChip(
             label = if (status.isExperimental) {

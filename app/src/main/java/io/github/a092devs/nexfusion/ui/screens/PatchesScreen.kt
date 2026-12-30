@@ -25,28 +25,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,7 +109,7 @@ fun PatchesContent(
     onSetEnabled: (InstalledBundle, Boolean) -> Unit,
     onUninstall: (InstalledBundle) -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var selectedTab by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var addSource by remember { mutableStateOf(false) }
@@ -127,7 +128,22 @@ fun PatchesContent(
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding()),
         ) {
-            if (isMiuix) {
+            if (io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle) {
+                io.github.a092devs.nexfusion.ui.liquid.LiquidGlassSegmentedTabs(
+                    tabs = listOf(
+                        "${stringResource(R.string.tab_sources)} (${state.sources.size})",
+                        "${stringResource(R.string.tab_bundles)} (${state.bundles.size})",
+                    ),
+                    selectedIndex = selectedTab,
+                    onSelect = { selectedTab = it },
+                    isDark = when (state.currentTheme) {
+                        AppSettings.THEME_LIGHT -> false
+                        AppSettings.THEME_DARK, AppSettings.THEME_AMOLED -> true
+                        else -> isSystemInDarkTheme()
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            } else if (isMiuix) {
                 MiuixSegmentedTabs(
                     tabs = listOf(
                         "${stringResource(R.string.tab_sources)} (${state.sources.size})",
@@ -291,37 +307,62 @@ fun PatchesContent(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     if (isMiuix) {
+        val isLiquidGlass = io.github.a092devs.nexfusion.ui.theme.isLiquidGlassStyle
+        val isDark = when (state.currentTheme) {
+            AppSettings.THEME_LIGHT -> false
+            AppSettings.THEME_DARK, AppSettings.THEME_AMOLED -> true
+            else -> isSystemInDarkTheme()
+        }
+        val topActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+            if (isLandscape && selectedTab == 0) {
+                ThemedIconButton(onClick = { addSource = true }) {
+                    Icon(
+                        icons.add,
+                        contentDescription = stringResource(R.string.add_source_title),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+            Box {
+                ThemedIconButton(onClick = { menu = true }) {
+                    Icon(
+                        icons.more,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                ThemedMenu(
+                    expanded = menu,
+                    onDismissRequest = { menu = false },
+                    items = listOf(
+                        ThemedMenuItem(
+                            label = stringResource(R.string.import_bundle_title),
+                            icon = icons.bundle,
+                            onClick = { importer.launch(NXB_MIME_TYPES) },
+                        ),
+                    ),
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(if (isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                MiuixAlignedTopAppBar(
-                    title = stringResource(R.string.nav_patches),
-                    color = MaterialTheme.colorScheme.background,
-                    actions = {
-                        if (isLandscape && selectedTab == 0) {
-                            ThemedIconButton(onClick = { addSource = true }) {
-                                Icon(icons.add, contentDescription = stringResource(R.string.add_source_title))
-                            }
-                        }
-                        ThemedIconButton(onClick = { menu = true }) {
-                            Icon(icons.more, contentDescription = null)
-                        }
-                        ThemedMenu(
-                            expanded = menu,
-                            onDismissRequest = { menu = false },
-                            items = listOf(
-                                ThemedMenuItem(
-                                    label = stringResource(R.string.import_bundle_title),
-                                    icon = icons.bundle,
-                                    onClick = { importer.launch(NXB_MIME_TYPES) },
-                                ),
-                            ),
-                        )
-                    },
-                )
+                if (isLiquidGlass) {
+                    io.github.a092devs.nexfusion.ui.liquid.LiquidGlassTopBar(
+                        title = stringResource(R.string.nav_patches),
+                        isDark = isDark,
+                        actions = topActions,
+                    )
+                } else {
+                    MiuixAlignedTopAppBar(
+                        title = stringResource(R.string.nav_patches),
+                        color = MaterialTheme.colorScheme.background,
+                        actions = topActions,
+                    )
+                }
                 bodyContent(PaddingValues(0.dp))
             }
             if (selectedTab == 0 && !isLandscape) {
@@ -341,23 +382,36 @@ fun PatchesContent(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.nav_patches)) },
+                    title = {
+                        Text(
+                            stringResource(R.string.nav_patches),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.background,
                     ),
                     actions = {
                         if (isLandscape && selectedTab == 0) {
-                            IconButton(onClick = { addSource = true }) {
+                            ThemedIconButton(onClick = { addSource = true }) {
                                 Icon(icons.add, contentDescription = stringResource(R.string.add_source_title))
                             }
                         }
-                        IconButton(onClick = { menu = true }) { Icon(icons.more, contentDescription = null) }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.import_bundle_title)) },
-                                leadingIcon = { Icon(icons.bundle, contentDescription = null) },
-                                onClick = { menu = false; importer.launch(NXB_MIME_TYPES) },
+                        Box {
+                            ThemedIconButton(onClick = { menu = true }) {
+                                Icon(icons.more, contentDescription = null)
+                            }
+                            ThemedMenu(
+                                expanded = menu,
+                                onDismissRequest = { menu = false },
+                                items = listOf(
+                                    ThemedMenuItem(
+                                        label = stringResource(R.string.import_bundle_title),
+                                        icon = icons.bundle,
+                                        onClick = { importer.launch(NXB_MIME_TYPES) },
+                                    ),
+                                ),
                             )
                         }
                     },
@@ -460,9 +514,9 @@ private fun SourceCard(
         containerColor = containerColor,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        Column(Modifier.padding(18.dp)) {
+        Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     FlowRow(
@@ -571,23 +625,8 @@ private fun SourceCard(
             }
 
             if ((downloadProgress != null && !downloadProgress.isInstalling) || (busy && downloadProgress == null)) {
-                Spacer(Modifier.height(6.dp))
-                if (downloadProgress != null && downloadProgress.progress >= 0f) {
-                    LinearProgressIndicator(
-                        progress = { downloadProgress.progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                    )
-                } else {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                    )
-                }
+                Spacer(Modifier.height(8.dp))
+                ThemedDownloadProgress(progress = downloadProgress?.progress)
             }
 
             // Error notice banner if last attempt failed but cached release is kept
@@ -649,12 +688,12 @@ private fun SourceCard(
                         onClick = { onChangelog(latest.version to latest.changelog) },
                     )
                 }
-                if (busy) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                } else if (source.enabled) {
+                if (busy || source.enabled) {
                     ThemedCompactFilledButton(
                         label = stringResource(
                             when {
+                                busy && downloadProgress?.isInstalling == true -> R.string.source_installing
+                                busy -> R.string.downloading
                                 source.installedVersion == null -> R.string.action_install
                                 hasUpdate -> R.string.action_update
                                 isDowngrade -> R.string.action_downgrade
@@ -662,7 +701,9 @@ private fun SourceCard(
                             }
                         ),
                         icon = if (hasUpdate || isDowngrade) icons.update else icons.install,
-                        onClick = onInstall,
+                        loading = busy,
+                        enabled = !busy,
+                        onClick = { if (!busy) onInstall() },
                     )
                 }
             }
@@ -730,9 +771,9 @@ private fun BundleCard(
         containerColor = containerColor,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        Column(Modifier.padding(18.dp)) {
+        Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -808,8 +849,18 @@ private fun BundleCard(
             // Targeted apps chips: only the apps present on this device, so a bundle stops
             // naming apps the user has uninstalled.
             val context = LocalContext.current
-            val appNames = AppDiscovery.installedAppNames(bundle.apps) {
-                AppDiscovery.queryPackage(context, it).isInstalled
+            val appNames by produceState(
+                initialValue = AppDiscovery.installedAppNames(bundle.apps) {
+                    AppDiscovery.getCachedPackage(it)?.isInstalled == true
+                },
+                bundle.id,
+                bundle.apps,
+            ) {
+                value = withContext(Dispatchers.IO) {
+                    AppDiscovery.installedAppNames(bundle.apps) { pkg ->
+                        (AppDiscovery.getCachedPackage(pkg) ?: AppDiscovery.queryPackage(context, pkg)).isInstalled
+                    }
+                }
             }
             if (appNames.isEmpty()) {
                 Text(

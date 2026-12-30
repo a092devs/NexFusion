@@ -70,13 +70,14 @@
 ### NexFusion Extras (`a092devs/NexFusion-Extras`)
 
 <details>
-<summary><b>Social & Messaging (11 App Families)</b> — <i>Discord, Facebook, Instagram, LinkedIn, Pinterest, Telegram, TikTok, TikTok Lite, Truecaller, WhatsApp, WhatsApp Business, X</i></summary>
+<summary><b>Social & Messaging (12 App Families)</b> — <i>Discord, Facebook, Facebook Lite, Instagram, LinkedIn, Pinterest, Telegram, TikTok, TikTok Lite, Truecaller, WhatsApp, WhatsApp Business, X</i></summary>
 <br>
 
 | App | Package | What's Included |
 |---|---|---|
 | **Discord** | `com.discord` | **Valenced** loader for newer Discord versions, live plugin installation, **Themes**, and plugin repositories |
 | **Facebook** | `com.facebook.katana` | In-app NexFusion settings, hide ads & feed clutter, hide Stories tray/suggested stories, disable auto-refresh, AMOLED dark theme, background playback, download Reels/Stories/videos, clean share links |
+| **Facebook Lite** | `com.facebook.lite` | In-app NexFusion settings (font size, video player, ads, debug log), hide sponsored posts, skip sponsored reels & stories, video download & auto next reel, seek bar, double tap to seek, creator profile redirects, system font, open links in default browser |
 | **Instagram** | `com.instagram.android` | Download posts/Reels/Stories/Highlights, hide ads, anonymous Story/DM/Live viewing, clean share links, Ghost mode |
 | **LinkedIn** | `com.linkedin.android` | Copy text, save documents as PDF, download media, hide ads/suggested posts, anonymous profile viewing |
 | **Pinterest** | `com.pinterest` | Download HD images and videos, hide sponsored pins, clean share links |
@@ -102,7 +103,7 @@
 </details>
 
 <details>
-<summary><b>Browsers, Utilities, Productivity & Sports (18 Apps)</b> — <i>1.1.1.1, 1DM, Adobe Scan, Alarmy, APKMirror Installer, Battery Guru, Brave Browser, Google Play Store, Heart Rate Monitor, Life360, MacroDroid, NokoPrint, Proton VPN, Pydroid 3, ReadEra, SofaScore, TDM, WPS Office</i></summary>
+<summary><b>Browsers, Utilities, Productivity, Games & Sports (19 Apps)</b> — <i>1.1.1.1, 1DM, Adobe Scan, Alarmy, APKMirror Installer, Battery Guru, Brave Browser, Chess.com, Google Play Store, Heart Rate Monitor, Life360, MacroDroid, NokoPrint, Proton VPN, Pydroid 3, ReadEra, SofaScore, TDM, WPS Office</i></summary>
 <br>
 
 | App | Package | What's Included |
@@ -114,6 +115,7 @@
 | **APKMirror Installer** | `com.apkmirror.helper.prod` | Unlock Ultimate Ad-Free & Android TV |
 | **Battery Guru** | `com.paget96.batteryguru` | Unlock Premium, disable ads & consent, analytics, crash reporting, CrashGuard, and update checks |
 | **Brave Browser** | `com.brave.browser` | AMOLED dark theme, external download manager, userscripts, tab & UI customization, privacy and browsing tweaks |
+| **Chess.com** | `com.chess` | No ads, disable `FLAG_SECURE`, unlock Premium & Puzzles, unlock all bots & themes, unlimited Play Coach & Game Review analysis, Stockfish/Cloud Eval engine arrows & eval bar, board arrows, all-square coordinates |
 | **Google Play Store** | `com.android.vending` | Hide ads & promotions, sort search results, clean account & manage menus, customize navigation tabs, block self-updates, AMOLED theme |
 | **Heart Rate Monitor** | `heartratemonitor.heartrate.pulse.pulseapp` | Disable AppLovin MAX, AdMob, and Bigo ads and skip splash ad wait |
 | **Life360** | `com.life360.android.safetymapd` | Unlock Platinum membership UI, disable ads, faster 1s location update cadence |
