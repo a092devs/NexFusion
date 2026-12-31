@@ -5,6 +5,13 @@ every push to `main` for the version in `app/build.gradle.kts` (`versionName` wi
 substituted) when that version has no release yet. The section matching the release tag becomes
 the release notes, falling back to generated commit notes when no section exists.
 
+## 5.2.02
+
+**Bundle Management**
+- **Multi-Bundle Import:** Select and import multiple `.nxb` bundles at once from the Patches screen with automatic source matching and combined scope prompts
+**Documentation**
+- Updated supported apps documentation with **Brave Browser**, **Life360**, **Facebook Lite**, and **Chess.com**
+
 ## 5.2.01
 
 **Startup & Performance**

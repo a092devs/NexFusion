@@ -76,7 +76,7 @@ fun PatchesScreen(viewModel: ManagerViewModel, outerPadding: PaddingValues) {
         state = state,
         outerPadding = outerPadding,
         onCheckUpdates = { viewModel.checkUpdates(userInitiated = true) },
-        onImport = viewModel::importBundle,
+        onImport = viewModel::importBundles,
         onInstall = viewModel::install,
         onUpdateAll = viewModel::updateAll,
         onSetSourceEnabled = viewModel::setSourceEnabled,
@@ -99,7 +99,7 @@ fun PatchesContent(
     state: ManagerState,
     outerPadding: PaddingValues,
     onCheckUpdates: () -> Unit,
-    onImport: (Uri) -> Unit,
+    onImport: (List<Uri>) -> Unit,
     onInstall: (PatchSource) -> Unit,
     onUpdateAll: () -> Unit,
     onSetSourceEnabled: (PatchSource, Boolean) -> Unit,
@@ -114,8 +114,8 @@ fun PatchesContent(
     var addSource by remember { mutableStateOf(false) }
     var changelog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onImport(uri)
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) onImport(uris)
     }
 
     val isMiuix = isMiuixStyle

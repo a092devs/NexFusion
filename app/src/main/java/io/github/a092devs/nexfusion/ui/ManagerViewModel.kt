@@ -919,37 +919,56 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun importBundle(uri: Uri) {
-        val displayName = resolveDocumentName(uri)
-        if (displayName != null && !displayName.endsWith(".nxb", ignoreCase = true)) {
-            message(R.string.message_import_nxb_only)
-            return
-        }
+        importBundles(listOf(uri))
+    }
+
+    fun importBundles(uris: List<Uri>) {
+        if (uris.isEmpty()) return
         val mgr = manager
         val before = mgr.installed
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)!!.use { stream ->
-                        val installed = mgr.install(stream, null)
-                        val matchingSource = store.all().find { s ->
-                            s.id == installed.sourceId || matchesKnownSource(installed.id, s)
-                        }
-                        if (matchingSource != null) {
-                            if (installed.sourceId == null) {
-                                val updatedBundle = installed.copy(sourceId = matchingSource.id)
-                                val updatedList = mgr.installed.map { if (it.id == updatedBundle.id) updatedBundle else it }
-                                mgr.updateInstalled(updatedList)
-                            }
-                            store.save(matchingSource.copy(installedVersion = installed.version))
-                        }
-                        installed
+            val installedList = mutableListOf<InstalledBundle>()
+            var lastError: Throwable? = null
+            var invalidType = false
+
+            withContext(Dispatchers.IO) {
+                for (uri in uris) {
+                    val displayName = resolveDocumentName(uri)
+                    if (displayName != null && !displayName.endsWith(".nxb", ignoreCase = true)) {
+                        invalidType = true
+                        continue
                     }
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)!!.use { stream ->
+                            val installed = mgr.install(stream, null)
+                            val matchingSource = store.all().find { s ->
+                                s.id == installed.sourceId || matchesKnownSource(installed.id, s)
+                            }
+                            if (matchingSource != null) {
+                                if (installed.sourceId == null) {
+                                    val updatedBundle = installed.copy(sourceId = matchingSource.id)
+                                    val updatedList = mgr.installed.map { if (it.id == updatedBundle.id) updatedBundle else it }
+                                    mgr.updateInstalled(updatedList)
+                                }
+                                store.save(matchingSource.copy(installedVersion = installed.version))
+                            }
+                            installed
+                        }
+                    }.onSuccess { installedList += it }
+                        .onFailure { lastError = it }
                 }
             }
-            result.onSuccess {
-                message(R.string.bundles_installed, "${it.name} ${it.version}")
-                requestMissingScope(newApps(it, before))
-            }.onFailure { message(R.string.install_failed, it.message) }
+
+            if (installedList.isNotEmpty()) {
+                val summary = installedList.joinToString(", ") { "${it.name} ${it.version}" }
+                message(R.string.bundles_installed, summary)
+                val newApps = installedList.flatMapTo(mutableSetOf()) { newApps(it, before) }
+                requestMissingScope(newApps)
+            } else if (lastError != null) {
+                message(R.string.install_failed, lastError?.message)
+            } else if (invalidType) {
+                message(R.string.message_import_nxb_only)
+            }
             refresh()
         }
     }
