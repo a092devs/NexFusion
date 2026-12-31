@@ -115,7 +115,7 @@
 | **APKMirror Installer** | `com.apkmirror.helper.prod` | Unlock Ultimate Ad-Free & Android TV |
 | **Battery Guru** | `com.paget96.batteryguru` | Unlock Premium, disable ads & consent, analytics, crash reporting, CrashGuard, and update checks |
 | **Brave Browser** | `com.brave.browser` | AMOLED dark theme, external download manager, userscripts, tab & UI customization, privacy and browsing tweaks |
-| **Chess.com** | `com.chess` | No ads, disable `FLAG_SECURE`, unlock Premium & Puzzles, unlock all bots & themes, unlimited Play Coach & Game Review analysis, Stockfish/Cloud Eval engine arrows & eval bar, board arrows, all-square coordinates |
+| **Chess.com** | `com.chess` | In-app **More → NexFusion Patches** settings, no ads, disable `FLAG_SECURE`, unlock Premium & Puzzles, offline Lichess puzzles, unlock all bots & themes, unlimited Play Coach & Game Review analysis, Stockfish/Cloud Eval engine arrows & eval bar, board arrows, all-square coordinates |
 | **Google Play Store** | `com.android.vending` | Hide ads & promotions, sort search results, clean account & manage menus, customize navigation tabs, block self-updates, AMOLED theme |
 | **Heart Rate Monitor** | `heartratemonitor.heartrate.pulse.pulseapp` | Disable AppLovin MAX, AdMob, and Bigo ads and skip splash ad wait |
 | **Life360** | `com.life360.android.safetymapd` | Unlock Platinum membership UI, disable ads, faster 1s location update cadence |
